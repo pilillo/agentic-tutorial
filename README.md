@@ -5,6 +5,10 @@ A hands-on tour of [PydanticAI](https://ai.pydantic.dev) built around one exampl
 what production agents need: extraction, routing, guardrails, tool permissions,
 short- and long-term memory, retrieval and evals. Each lesson is a single runnable file.
 
+**📖 Start here: [5-minute quick start](docs/00-quickstart.md)**, then follow the
+[step-by-step guides](docs/index.md) (one page per lesson: concept, code walkthrough, real
+output, what goes wrong, exercises). The [cheat sheet](docs/cheatsheet.md) has the API on one page.
+
 ## Setup
 
 ```bash
@@ -70,39 +74,20 @@ Lessons 14–15 embed text with your local `nomic-embed-text` (override with `EM
 scripted "LLM" misbehaves: invented titles, made-up citations, a failing judge, prompt leaks,
 skipped approvals, orphaned tool calls and memory poisoning.
 
-#### Results from a run on `qwen2.5-coder:1.5b` (CPU only)
+#### Results from runs on `qwen2.5-coder:1.5b` (CPU only)
 
-- **Extraction**: perfect, including resolving "next Friday" to a date.
-- **Routing**: 81% in evals. It sent the "I'm calling my lawyer" message to orders.
+- **Extraction**: got the customer details, the gift flag and the questions, but the books and
+  dates varied between runs: one run extracted no books, and "next Friday" was never resolved correctly.
+- **Routing**: 81% in evals. Both runs sent the "I'm calling my lawyer" message to orders.
 - **Guardrail judge**: only 50% in evals. It missed reworded attacks, so don't use a tiny model as your safety judge.
 - **Short-term memory**: after 6 turns, the sliding window forgot the user's name; the rolling summary remembered it with ~20% fewer tokens.
-- **RAG**: retrieval found the right section, but the model still answered "I don't know". The lesson prints the retrieved sections so you can tell retrieval failures from generation failures.
+- **RAG**: answers varied between runs even when retrieval found the right section. The lesson prints the retrieved sections so you can tell retrieval failures from generation failures.
 
-### What to look for in each step
+The [guides](docs/index.md) show the full output of each run and explain every failure.
 
-1. **Hello agent**: `Agent(model, instructions=...)`. The model is just a string
-   like `"anthropic:claude-sonnet-5-5"`, so switching provider is a one-line change.
-2. **Structured output**: the Pydantic model becomes a JSON schema the LLM must
-   fill. If the result fails validation, PydanticAI sends the error back to the
-   model so it can fix it. You get a real `BookRecommendation` object.
-3. **Tools**: the function signature becomes the tool schema and the docstring
-   (including `Args:`) becomes its description. The message trace printed at the
-   end shows the loop: request → tool call → tool result → answer.
-4. **Dependencies**: `deps` are passed per run and reach tools and dynamic
-   instructions via `ctx.deps`. This is the main reason PydanticAI agents are easy to
-   test and safe to share between users: the agent itself holds no per-user state.
-5. **Retries**: raise `ModelRetry("explanation")` and the model sees your message
-   and tries again. Ask for 10 copies when only 7 are in stock and watch it fix the order.
-   After `retries` failed attempts you get an `UnexpectedModelBehavior` exception.
-6. **Chat + streaming**: agents are stateless, so memory is simply
-   `message_history=result.all_messages()` from the previous turn.
-7. **Multi-agent**: the simplest pattern is to call a sub-agent inside a tool.
-   Passing `usage=ctx.usage` rolls its token usage into the parent, so one
-   `UsageLimits` caps the whole run.
-8. **Testing**: `ALLOW_MODEL_REQUESTS = False` blocks accidental real calls.
-   `TestModel` gives a quick smoke test. `FunctionModel` lets you script the
-   LLM's moves, for example "call `get_price`, then answer", to test your logic
-   exactly. One test checks that the stock-limit validator forces exactly one retry.
+### Testing
+
+All lessons have offline tests that run in about two seconds without any model:
 
 ```bash
 uv run pytest -v

@@ -8,7 +8,7 @@ PydanticAI sends the validation error back to it and asks it to try again.
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
 
-from lessons.common import get_model
+from lessons.common import get_model, structured
 
 
 class BookRecommendation(BaseModel):
@@ -20,7 +20,7 @@ class BookRecommendation(BaseModel):
 
 agent = Agent(
     get_model(),
-    output_type=BookRecommendation,
+    output_type=structured(BookRecommendation),
     instructions="You recommend books.",
 )
 

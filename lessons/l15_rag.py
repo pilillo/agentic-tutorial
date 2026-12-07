@@ -87,16 +87,18 @@ async def ask(question: str, store: VectorStore, k: int = 3) -> tuple[Answer, li
     section was retrieved (a retrieval bug) or ignored (a generation bug).
     """
     deps = RagDeps(store=store, retrieved=await store.search("policies", question, k=k))
+    fallback = Answer(
+        answer="Sorry, I couldn't find a reliable answer. A colleague will follow up.",
+        citations=[],
+        found_in_policies=False,
+    )
     try:
-        return (await agent.run(question, deps=deps)).output, deps.retrieved
+        answer = (await agent.run(question, deps=deps)).output
     except UnexpectedModelBehavior:
         # The model kept citing sections it wasn't given: degrade safely instead of guessing.
-        fallback = Answer(
-            answer="Sorry, I couldn't find a reliable answer. A colleague will follow up.",
-            citations=[],
-            found_in_policies=False,
-        )
         return fallback, deps.retrieved
+    # Never show an answer the model itself says isn't backed by the policies.
+    return (answer if answer.found_in_policies else fallback), deps.retrieved
 
 
 async def main() -> None:

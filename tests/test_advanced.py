@@ -300,3 +300,14 @@ def test_memory_extractor_never_sees_assistant_replies():
     with l14.extractor.override(model=FunctionModel(extractor)):
         asyncio.run(l14.end_of_session(conversation, deps))
     assert "hard sci-fi" in seen_prompts[0] and "Python" not in seen_prompts[0]
+
+
+def test_ungrounded_answers_are_never_shown():
+    store = VectorStore(KeywordEmbedder())
+    asyncio.run(l15_rag.build_index(store))
+    llm = FunctionModel(
+        lambda m, info: output_call(info, {"answer": "No", "citations": [], "found_in_policies": False})
+    )
+    with l15_rag.agent.override(model=llm):
+        answer, _ = asyncio.run(l15_rag.ask("Can I pay with crypto?", store))
+    assert answer.answer != "No" and "couldn't find" in answer.answer
