@@ -1,7 +1,7 @@
 # Flink Agents playground: log incident triage
 
 > Part of the [agentic tutorial](../README.md). New to agents? Start with the
-> [PydanticAI track](../pydantic-ai/README.md). This folder is a **scaffold**: the agent graph,
+> [PydanticAI track](../pydantic-ai-tutorial/README.md). This folder is a **scaffold**: the agent graph,
 > runners and deployment work, but the Action and Tool bodies are still TODO (see
 > [User must provide](#user-must-provide)).
 
