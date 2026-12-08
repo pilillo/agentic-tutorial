@@ -7,7 +7,8 @@ short- and long-term memory, retrieval and evals. Each lesson is a single runnab
 
 **📖 Start here: [5-minute quick start](docs/00-quickstart.md)**, then follow the
 [step-by-step guides](docs/index.md) (one page per lesson: concept, code walkthrough, real
-output, what goes wrong, exercises). The [cheat sheet](docs/cheatsheet.md) has the API on one page.
+output, what goes wrong, exercises). The [cheat sheet](docs/cheatsheet.md) has the API on one page, and
+[architectural patterns](docs/architecture-patterns.md) covers where agents fit in a system.
 
 ## Setup
 

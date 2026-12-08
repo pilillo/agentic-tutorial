@@ -46,6 +46,11 @@ explains it: the concept, the key code, real output, what goes wrong, and exerci
 15. [Retrieval (RAG)](15-rag.md): answer from your documents, with checked citations
 16. [Evals](16-evals.md): measure an agent instead of eyeballing it
 
+**Putting agents into a system**
+
+- [Architectural patterns for agents](architecture-patterns.md): how agents are triggered (chat,
+  embedded, voice, queues, events, schedules, workflows), how they're combined, and how they scale
+
 ## About the output shown
 
 Every output on these pages comes from a real run, labelled with the model that produced it.
