@@ -20,7 +20,7 @@ tries again, up to `retries` times. After that you get `UnexpectedModelBehavior`
 ```python
 agent = Agent(
     get_model(),
-    output_type=Order,
+    output_type=structured(Order),
     retries=3,
 ```
 
@@ -42,17 +42,39 @@ gives the model nothing to work with.
 
 ## Run it
 
-With `MODEL=test` the fake model always invents the id `"a"`, can't read error messages, and
-so fails every retry. That shows the failure path:
+Real run on `qwen3:1.7b`: the customer asks for ten copies, only seven are in stock. The
+messages show the self-correction:
 
 ```text
-Gave up: Exceeded maximum output retries (3)
+   model: { "book_id": "foundation", "quantity": 10 }     <- first attempt
+   (validator: only 7 copies of Foundation in stock; order the maximum available instead)
+   model: { "book_id": "foundation", "quantity": 7 }      <- corrected
+OUTPUT book_id='foundation' quantity=7 | requests=2 | 13s
 ```
 
-With a tool-capable model, the expected path is: the model first orders 10 copies, the
-validator answers "only 7 in stock; order the maximum available", and the second attempt
-comes back as `book_id='foundation' quantity=7`. [Lesson 8](08-testing.md) tests exactly that
-path with a scripted model, so you know the validator works whatever the real model does.
+Same result in 2 of 2 runs. [Lesson 8](08-testing.md) tests this exact path with a scripted
+model, so it stays true whatever model you use.
+
+## What can go wrong
+
+The first version of this lesson asked for the order through a tool call, the PydanticAI
+default for structured output. On `qwen3:1.7b` it failed every time with
+`Exceeded maximum output retries (3)`. Its thinking showed why:
+
+```text
+think: ... I need to call the function with book_id "foundation" and quantity 10.
+       Make sure the tool call is properly formatted in XML tags.
+think: ... The system messages are just reminders and don't affect the response.
+```
+
+It planned the call, then ended its turn without making it, and dismissed the retry messages
+as "just reminders". Switching to `structured(Order)`, which on Ollama uses constrained JSON
+instead of a tool call, fixed it. On small local models, prefer `NativeOutput` for structured
+results, and keep tool calls for actual tools.
+
+With `MODEL=test` you'll see the other failure path: the fake model always invents the id `"a"`
+and can't read error messages, so it fails every retry and the lesson prints
+`Gave up: Exceeded maximum output retries (3)`.
 
 ## Try it
 

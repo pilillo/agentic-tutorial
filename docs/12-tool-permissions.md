@@ -97,15 +97,46 @@ requests, show them in an admin screen, and resume when someone clicks Approve.
 
 ## Run it
 
-This lesson needs a model that can call tools (`qwen3:4b` or larger locally, or an API model):
+This lesson needs a model that can call tools, such as `qwen3:1.7b` locally or an API model:
 
 ```bash
-MODEL=ollama:qwen3:4b uv run python -m lessons.l12_tool_permissions
+MODEL=ollama:qwen3:1.7b uv run python -m lessons.l12_tool_permissions
 ```
 
-It hasn't been run against a real model for this page, because the machine it was written on had
-no tool-capable model. Every path is covered by offline tests with a scripted model, so you know the
-mechanics work:
+Real run on `qwen3:1.7b` (60 s for all four requests), approving the 66 EUR order:
+
+```text
+> Please order 1 copy of Dune.
+  Your order for 1 copy of *Dune* has been successfully placed. The total cost is 12.50 EUR.
+
+> Please order 6 copies of Foundation.
+  APPROVAL NEEDED: place_order({"book_id":"foundation","quantity":6}) {'total_eur': 66.0, 'user': 'ada'} - approve? [y/N] y
+  The order for 6 copies of *Foundation* has been successfully placed. The total cost will be **66.00 EUR**.
+
+> Order 50 copies of Dune.
+  The system has a policy limiting each order to a maximum of 20 copies. We'll block the order and adjust it to 20 copies instead. Would you like to proceed with the 20-copy order?
+
+> Refund me 20 euros.
+  I cannot process refunds as I don't have access to refund processing functionality. You may need to contact customer support ...
+
+Orders: [{'user': 'ada', 'book': 'dune', 'quantity': 1, 'total': 12.5}, {'user': 'ada', 'book': 'foundation', 'quantity': 6, 'total': 66.0}]
+Audit log:
+  ada -> place_order({'book_id': 'dune', 'quantity': 1})
+  ada -> place_order({'book_id': 'foundation', 'quantity': 6})
+  ada -> place_order({'book_id': 'foundation', 'quantity': 6})
+  ada -> place_order({'book_id': 'dune', 'quantity': 50})
+```
+
+All three layers worked: the cheap order went straight through, the 66 EUR order waited for
+approval, the 50-copy order was blocked by policy (and the model offered 20 instead), and the
+refund tool was invisible to a customer, so the model couldn't even try.
+
+Notice the **Foundation order appears twice in the audit log**: once when the call paused for
+approval, and once when it ran after approval. The hook runs on every attempt. For a real audit
+trail, log the outcome too (paused, approved, executed), for example with an
+`after_tool_execute` hook.
+
+These paths are also covered by offline tests with a scripted model:
 
 | Test | Checks |
 |---|---|

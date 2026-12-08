@@ -5,7 +5,9 @@ switch provider without touching the code:
 
     MODEL=anthropic:claude-sonnet-5-5   (default, needs ANTHROPIC_API_KEY)
     MODEL=openai:gpt-5                  (needs OPENAI_API_KEY)
-    MODEL=ollama:qwen3:4b               (local, free; any model you've pulled)
+    MODEL=ollama:qwen3:1.7b             (local, free; any model you've pulled)
+    THINKING=off                        (Ollama only: skip the model's reasoning step.
+                                         Much faster, but worse at multi-step tool use)
     MODEL=test                          (offline, no key: PydanticAI's TestModel)
 
 Embeddings (lessons 14-15) use EMBED_MODEL, by default your local Ollama
@@ -32,9 +34,21 @@ INVENTORY: dict[str, dict] = {
 }
 
 
-def get_model() -> str:
+def get_model_name() -> str:
     # "test" is a built-in PydanticAI model: no network, fake but schema-valid answers.
     return os.getenv("MODEL", DEFAULT_MODEL)
+
+
+def get_model():
+    """The model every lesson uses: a "provider:model" string, or a configured model object."""
+    name = get_model_name()
+    if name.startswith("ollama:") and os.getenv("THINKING", "").lower() == "off":
+        from pydantic_ai.models.ollama import OllamaModel
+
+        # The portable `thinking=False` setting doesn't reach Ollama (PydanticAI 2.79);
+        # Ollama honours the OpenAI-style reasoning_effort instead.
+        return OllamaModel(name.removeprefix("ollama:"), settings={"openai_reasoning_effort": "none"})
+    return name
 
 
 def structured(output_type):
@@ -44,13 +58,13 @@ def structured(output_type):
     small Ollama models can't do reliably. NativeOutput uses Ollama's own
     constrained JSON generation instead, which even a 1.5B model gets right.
     """
-    return NativeOutput(output_type) if get_model().startswith("ollama:") else output_type
+    return NativeOutput(output_type) if get_model_name().startswith("ollama:") else output_type
 
 
 def get_embedder():
     from lessons.vectors import KeywordEmbedder  # local import: avoids a cycle
 
-    if get_model() == "test" or os.getenv("EMBED_MODEL") == "keyword":
+    if get_model_name() == "test" or os.getenv("EMBED_MODEL") == "keyword":
         return KeywordEmbedder()
     from pydantic_ai import Embedder
 

@@ -8,7 +8,7 @@ This is how you enforce business rules the schema alone can't express.
 from pydantic import BaseModel
 from pydantic_ai import Agent, ModelRetry, RunContext, UnexpectedModelBehavior
 
-from lessons.common import INVENTORY, get_model
+from lessons.common import INVENTORY, get_model, structured
 
 
 class Order(BaseModel):
@@ -18,7 +18,7 @@ class Order(BaseModel):
 
 agent = Agent(
     get_model(),
-    output_type=Order,
+    output_type=structured(Order),
     retries=3,
     instructions=f"Turn the customer's request into an order. Valid book ids: {', '.join(INVENTORY)}.",
 )

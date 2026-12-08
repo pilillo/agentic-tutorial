@@ -33,6 +33,25 @@ async def ask_critic(ctx: RunContext[None], book_title: str) -> Review:
 Without a limit, two agents calling each other can loop and spend money until something times
 out.
 
+## Run it
+
+Real run on `qwen3:1.7b` (70 s), shortened:
+
+```text
+**Dune (1965)**
+- **Critics' Take**: A groundbreaking science fiction masterpiece that delves into power dynamics, ecology, and politics on a desert planet. ...
+- **Rating**: 4/5
+
+**Neuromancer (1984)**
+- **Critics' Take**: A cyberpunk classic that pioneers techno-futurism and explores themes of digital identity and societal collapse. ...
+- **Rating**: 4/5
+
+Total usage (both agents): RunUsage(cache_read_tokens=331, input_tokens=1159, output_tokens=1244, requests=4, tool_calls=2)
+```
+
+The front desk called the critic twice (`tool_calls=2`), and the usage line covers all 4 model
+requests across both agents, thanks to `usage=ctx.usage`.
+
 ## When to use which pattern
 
 | Pattern | Use when | Lesson |

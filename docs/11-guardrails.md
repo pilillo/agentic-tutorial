@@ -107,8 +107,10 @@ Real run on `qwen2.5-coder:1.5b-instruct` (as agent *and* judge), answers shorte
 - **Redaction is blunt.** The user's own email was removed from a reply meant for them. Decide per
   channel what should be redacted.
 
-A 1.5B judge is too weak; [lesson 16](16-evals.md) measures it at 50%. Use a strong model for the
-judge even if the main agent is small: it's one short call per message.
+The judge model makes the difference. In [lesson 16](16-evals.md), `qwen2.5-coder:1.5b` judged
+3 of 6 cases correctly; `qwen3:1.7b` (with thinking) judged **6 of 6**, catching every
+reworded attack, but took up to 80 seconds per message on a laptop CPU. Use the strongest
+judge you can afford: it's one short call per message, and it's your safety layer.
 
 The offline tests check the cases that must *never* regress: injection blocked before any model
 call, judge failure blocks, leaks caught, output redacted

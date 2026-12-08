@@ -52,6 +52,22 @@ rules belong in tools; the model chooses which tool to call and phrases the answ
     result = agent.run_sync("How much would Dune and Foundation cost me?", deps=deps)
 ```
 
+## Run it
+
+Real run on `qwen3:1.7b` (25 s):
+
+```text
+Here are the discounted prices for the books:
+
+- **Dune**: €10.62 (Original: €12.50, Discount: 12.50 EUR)
+- **Foundation**: €9.35 (Original: €11.00, Discount: 1.65 EUR)
+```
+
+Both prices are right, because the tool calculated them. The "Discount: 12.50 EUR" for Dune is
+wrong (it's 1.88), because the model worked it out itself from the tool's text. The lesson in
+one line: **anything the model computes can be wrong; anything your code computes isn't.** If
+users should see the discount, return it from the tool.
+
 ## Try it
 
 - Add a `member_since: int` field and make the discount depend on it.

@@ -30,7 +30,8 @@ MODEL=test uv run python -m lessons.l01_hello_agent # offline
 No key or cost needed. `OLLAMA_BASE_URL` defaults to `http://localhost:11434/v1`.
 
 ```bash
-export MODEL=ollama:qwen3:4b            # or any model you have pulled
+export MODEL=ollama:qwen3:1.7b          # or any model you have pulled
+export THINKING=off                     # optional: much faster, worse at multi-step tool use
 uv run python -m lessons.l09_extraction
 ```
 
@@ -39,10 +40,10 @@ For Ollama models the lessons automatically use `NativeOutput` (Ollama's constra
 generation) instead of a tool call (see `structured()` in [lessons/common.py](lessons/common.py)).
 Lessons 14–15 embed text with your local `nomic-embed-text` (override with `EMBED_MODEL`).
 
-| Lessons | Needs tool calling? | Tiny model (e.g. qwen2.5-coder:1.5b) | qwen3:4b / API model |
+| Lessons | Needs tool calling? | qwen2.5-coder:1.5b | qwen3:1.7b / API model |
 |---|---|---|---|
 | 1, 2, 6, 9, 10, 11, 13, 14, 15, 16 | no | runs; quality varies (see lesson 16) | ✓ |
-| 3, 4, 5, 7, 12 | yes | ✗ writes the tool call as text | ✓ |
+| 3, 4, 5, 7, 12 | yes | ✗ writes the tool call as text | ✓ (see [lesson 3](docs/03-tools.md#what-can-go-wrong) for measurements) |
 
 ## The lessons
 
@@ -78,8 +79,8 @@ skipped approvals, orphaned tool calls and memory poisoning.
 
 - **Extraction**: got the customer details, the gift flag and the questions, but the books and
   dates varied between runs: one run extracted no books, and "next Friday" was never resolved correctly.
-- **Routing**: 81% in evals. Both runs sent the "I'm calling my lawyer" message to orders.
-- **Guardrail judge**: only 50% in evals. It missed reworded attacks, so don't use a tiny model as your safety judge.
+- **Routing**: 5 of 8 eval cases right; escalations (legal threats, abuse) were missed, also by qwen3:1.7b.
+- **Guardrail judge**: 3 of 6 on qwen2.5-coder (missed every reworded attack); 6 of 6 on qwen3:1.7b with thinking, but up to 80 s per message on CPU.
 - **Short-term memory**: after 6 turns, the sliding window forgot the user's name; the rolling summary remembered it with ~20% fewer tokens.
 - **RAG**: answers varied between runs even when retrieval found the right section. The lesson prints the retrieved sections so you can tell retrieval failures from generation failures.
 

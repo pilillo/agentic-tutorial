@@ -64,17 +64,62 @@ every tool once with placeholder arguments. The output is meaningless, but the s
         TextPart: {"list_books":["dune","neuromancer","foundation"],"check_stock":{"error":"unknow
 ```
 
-## What can go wrong
-
-Tool calling needs a capable model. On `qwen2.5-coder:1.5b-instruct` the model *wrote* the call
-as text instead of making it, so the user saw raw JSON:
+Real run on `qwen3:1.7b` with thinking on (47 s). The trace shows the loop: think, call,
+read, think again. The model even checked the other books' stock before answering:
 
 ```text
-{"name": "check_stock", "arguments": {"book_id": "Neuromancer"}}
+Neuromancer is currently not available in stock. However, we have the following titles available:
+
+- **Dune** by Frank Herbert - $12.50 | 4 copies in stock
+- **Foundation** by Isaac Asimov - $11.00 | 7 copies in stock
+
+--- message trace ---
+  UserPromptPart: Is Neuromancer available? If not, what else do you have?
+    ThinkingPart: Okay, the user is asking if Neuromancer is available. I need to check the invent
+    ToolCallPart: {}
+  ToolReturnPart: ['dune', 'neuromancer', 'foundation']
+    ThinkingPart: Okay, the user asked if Neuromancer is available. I called list_books and got th
+    ToolCallPart: {"book_id":"neuromancer"}
+  ToolReturnPart: {'title': 'Neuromancer', 'author': 'William Gibson', 'price': 9.9, 'stock': 0}
+    (two more check_stock calls, for dune and foundation)
+        TextPart: Neuromancer is currently not available in stock. However, we have the following
 ```
 
-Use `qwen3:4b` or larger locally, or an API model.
+Note the `$`: the shop prices are in euros, but nothing told the model, so it guessed. Put units
+in your tool results (`"price_eur": 12.5`) or the instructions.
 
+## What can go wrong
+
+Tool calling is where small models differ most. Measured on a 2019 Intel MacBook (CPU only),
+5 runs per case, December 2026:
+
+| Model | 1 tool ("Is Dune in stock?") | Lesson 3 (2 steps) | Seconds per run |
+|---|---|---|---|
+| `qwen2.5-coder:1.5b-instruct` | 0/5 real calls | 0/5 | ~2 |
+| `qwen3:1.7b`, thinking on | 5/5 correct | 4/5 correct | 21 / 72 |
+| `qwen3:1.7b`, thinking off | 5/5 correct | **1/5 correct** | 2.5 / 4 |
+
+Three different failures:
+
+- **Wrong format.** `qwen2.5-coder` lists `tools` among its capabilities in `ollama show`, yet
+  every run *wrote* the call as text instead of making it:
+
+  ```text
+  {"name": "check_stock", "arguments": {"book_id": "dune"}}
+  ```
+
+  Ollama only recognises a call wrapped in `<tool_call>` tags, so the user saw raw JSON.
+  "Instruct" and "supports tools" don't mean "calls tools reliably": measure it.
+- **Wrong arguments.** With two tools, the same model also invented ids (`"NMM"`, `"00001"`) or
+  copied the schema into the arguments.
+- **Stopping too early.** Without thinking, `qwen3:1.7b` called `list_books`, never called
+  `check_stock`, and answered *"Neuromancer is available"*. It's out of stock. A real tool call
+  followed by an invented conclusion is the hardest failure to spot.
+
+**Thinking** (the model reasons before answering) costs time on a CPU, and agents pay it on every
+step. Turn it off for single-step tasks and keep it on when the agent must chain tools. In this
+tutorial, `THINKING=off` turns it off for Ollama models (see
+[`common.py`](../lessons/common.py)).
 ## Try it
 
 - Add a `search_by_author(author: str)` tool and ask "What do you have by Asimov?".

@@ -26,7 +26,7 @@ Models are strings of the form `provider:model`. Pick one:
 |---|---|---|
 | Anthropic | `export ANTHROPIC_API_KEY=...` | `anthropic:claude-sonnet-5-5` |
 | OpenAI | `export OPENAI_API_KEY=...` | `openai:gpt-5` |
-| Local, free | install [Ollama](https://ollama.com), `ollama pull qwen3:4b`, `export OLLAMA_BASE_URL=http://localhost:11434/v1` | `ollama:qwen3:4b` |
+| Local, free | install [Ollama](https://ollama.com), `ollama pull qwen3:1.7b`, `export OLLAMA_BASE_URL=http://localhost:11434/v1` | `ollama:qwen3:1.7b` |
 | No model at all | nothing | `test` (fake answers, for wiring and tests) |
 
 ## 3. Your first agent
@@ -84,8 +84,23 @@ print(agent.run_sync("Do you have Dune?").output)
 The model decides to call `stock("Dune")`, reads the `4`, and answers in words. That loop
 (model, tool, model, answer) is what makes it an *agent*.
 
-> Small local models (below ~4B parameters) often can't call tools. Step 4 still works on
-> them if you wrap the type: `output_type=NativeOutput(Book)` (import it from `pydantic_ai`).
+## Choosing a local model
+
+Small models differ a lot at calling tools, even at the same size. On a laptop CPU:
+
+| Model | Size | Tool calls | Notes |
+|---|---|---|---|
+| `qwen3:1.7b` | 1.4 GB | reliable | 20–70 s per agent answer with thinking; 2–4 s without |
+| `qwen2.5-coder:1.5b-instruct` | 1 GB | never worked in our tests | fine for structured output (step 4) |
+
+Measurements are in [lesson 3](03-tools.md#what-can-go-wrong). Two tips:
+
+- Models that can't call tools can often still return structured data. Wrap the type:
+  `output_type=NativeOutput(Book)` (import it from `pydantic_ai`). Ollama then constrains the
+  output to your schema.
+- Qwen3 "thinks" before answering. To turn that off with Ollama, pass
+  `model_settings={"openai_reasoning_effort": "none"}`: much faster, but worse at tasks that
+  need several tool calls. (The generic `thinking=False` setting is ignored by Ollama in PydanticAI 2.79.)
 
 ## 6. Run this tutorial's lessons
 
@@ -93,7 +108,7 @@ The model decides to call `stock("Dune")`, reads the `4`, and answers in words. 
 git clone <this repo> && cd agentic-tutorial
 uv sync
 MODEL=test uv run python -m lessons.l01_hello_agent            # offline, no setup
-MODEL=ollama:qwen3:4b uv run python -m lessons.l03_tools       # local model
+MODEL=ollama:qwen3:1.7b uv run python -m lessons.l03_tools     # local model
 uv run pytest                                                  # all tests, offline
 ```
 
