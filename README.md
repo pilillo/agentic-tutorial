@@ -58,7 +58,7 @@ talks to.
 ```text
 pydantic-ai-tutorial/  project 1: uv (Python ≥ 3.11); lessons/, docs/, tests/
 flink-agents/          project 2: python/ (uv, Python < 3.13, needs a JDK), java/ (Maven, JDK 17), deploy/k8s/ (kind)
-docs/                  architecture guides that compare the two
+docs/                  architecture.md, production-concerns.md + production/ (7 pages): compare the two
 .claude/skills/        flink-agents-dev: Claude Code skill for writing Flink Agents code
 ```
 
