@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.flink.agents.api.AgentsExecutionEnvironment;
 import org.apache.flink.agents.api.agents.AgentExecutionOptions;
+import org.apache.flink.agents.api.agents.ShortTermMemoryTtlUpdate;
 import org.apache.flink.api.common.eventtime.WatermarkStrategy;
 import org.apache.flink.api.common.serialization.SimpleStringSchema;
 import org.apache.flink.api.common.typeinfo.TypeInformation;
@@ -27,13 +28,14 @@ import java.util.Collections;
  *
  * <pre>
  *   mvn clean compile exec:exec                                  # deployment-only check
- *   mvn clean compile exec:exec -Dexec.args="--input FILE"       # behaviour run (TODOs filled)
+ *   mvn clean compile exec:exec -Dexec.args="--input ../python/sample_records.jsonl"
  *   mvn clean compile exec:exec -Dexec.args="--kafka-bootstrap HOST:9092"
  * </pre>
  *
  * <p>Kafka mode reads LogRecord JSON values from {@code --input-topic} (default
- * log-records) and writes results as JSON to {@code --output-topic} (default triage-results).
- * The job is unbounded; while the Action/Tool bodies are skeletons, the first record fails it.
+ * log-records) and writes results as JSON to {@code --output-topic} (default triage-results)
+ * and failed runs to {@code --dead-letter-topic} (default triage-dead-letter). The job is
+ * unbounded.
  */
 public class Main {
     private static final ObjectMapper MAPPER =
@@ -45,16 +47,20 @@ public class Main {
         if (inputPath != null && kafkaBootstrap != null) {
             throw new IllegalArgumentException("Use either --input or --kafka-bootstrap.");
         }
-        if (inputPath != null) {
-            requireFilled();
-        }
 
         StreamExecutionEnvironment env = StreamExecutionEnvironment.getExecutionEnvironment();
         env.setParallelism(1);
         AgentsExecutionEnvironment agentsEnv =
                 AgentsExecutionEnvironment.getExecutionEnvironment(env);
-        // Bound concurrent chat requests so a local Ollama server is not overwhelmed.
+        // The same options as python/src/log_triage/config.py (docs/production, pages 1 and 3).
         agentsEnv.getConfig().set(AgentExecutionOptions.NUM_ASYNC_THREADS, 2);
+        agentsEnv.getConfig().set(AgentExecutionOptions.MAX_RETRIES, 2);
+        agentsEnv.getConfig().set(AgentExecutionOptions.RETRY_WAIT_INTERVAL, 1);
+        agentsEnv.getConfig().set(
+                AgentExecutionOptions.SHORT_TERM_MEMORY_STATE_TTL_MS, 7L * 24 * 3600 * 1000);
+        agentsEnv.getConfig().set(
+                AgentExecutionOptions.SHORT_TERM_MEMORY_STATE_TTL_UPDATE_TYPE,
+                ShortTermMemoryTtlUpdate.ON_READ_AND_WRITE);
 
         DataStream<LogRecord> records =
                 kafkaBootstrap != null
@@ -73,25 +79,12 @@ public class Main {
                         .toDataStream();
 
         if (kafkaBootstrap == null) {
-            results.print();
+            toJson(results).print();
         } else {
-            // TODO(user): replace the JSON mapping once emitTriageResult defines the result.
-            results.map(r -> MAPPER.writeValueAsString(r))
-                    .returns(Types.STRING)
-                    .sinkTo(
-                            KafkaSink.<String>builder()
-                                    .setBootstrapServers(kafkaBootstrap)
-                                    .setRecordSerializer(
-                                            KafkaRecordSerializationSchema.builder()
-                                                    .setTopic(
-                                                            arg(
-                                                                    args,
-                                                                    "--output-topic",
-                                                                    "triage-results"))
-                                                    .setValueSerializationSchema(
-                                                            new SimpleStringSchema())
-                                                    .build())
-                                    .build());
+            toJson(results.filter(r -> "result".equals(kind(r))))
+                    .sinkTo(kafkaSink(kafkaBootstrap, arg(args, "--output-topic", "triage-results")));
+            toJson(results.filter(r -> "dead_letter".equals(kind(r))))
+                    .sinkTo(kafkaSink(kafkaBootstrap, arg(args, "--dead-letter-topic", "triage-dead-letter")));
         }
         agentsEnv.execute("log-triage (Java API)");
     }
@@ -142,14 +135,23 @@ public class Main {
         return fallback;
     }
 
-    private static void requireFilled() {
-        for (String value :
-                new String[] {LogTriageAgent.OLLAMA_ENDPOINT, LogTriageAgent.OLLAMA_MODEL}) {
-            if (value.startsWith("TODO_REQUIRED_")) {
-                throw new IllegalStateException(
-                        "LogTriageAgent still contains TODO_REQUIRED_* placeholders; fill them"
-                                + " before running with --input.");
-            }
-        }
+    /** Every output is a map with "kind" = "result" or "dead_letter" (see TriageLogic). */
+    private static Object kind(Object output) {
+        return ((java.util.Map<?, ?>) output).get("kind");
+    }
+
+    private static DataStream<String> toJson(DataStream<Object> outputs) {
+        return outputs.map(r -> MAPPER.writeValueAsString(r)).returns(Types.STRING);
+    }
+
+    private static KafkaSink<String> kafkaSink(String bootstrap, String topic) {
+        return KafkaSink.<String>builder()
+                .setBootstrapServers(bootstrap)
+                .setRecordSerializer(
+                        KafkaRecordSerializationSchema.builder()
+                                .setTopic(topic)
+                                .setValueSerializationSchema(new SimpleStringSchema())
+                                .build())
+                .build();
     }
 }

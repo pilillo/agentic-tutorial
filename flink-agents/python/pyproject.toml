@@ -24,6 +24,10 @@ packages = ["src/log_triage"]
 testpaths = ["tests"]
 
 [tool.uv]
+# Flink Agents runs Python inside the Flink JVM (Pemja, over JNI). With uv's standalone
+# CPython builds the JVM dies silently when the job starts; a system or pyenv interpreter
+# works. Never let uv pick a managed build for this project.
+python-preference = "only-system"
 # Intel macOS (x86_64): some transitive deps of flink-agents 0.4.0 stopped shipping wheels
 # for this platform; cap them at the last version with one so nothing builds from source.
 constraint-dependencies = [

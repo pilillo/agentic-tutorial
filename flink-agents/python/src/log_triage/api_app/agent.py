@@ -1,7 +1,9 @@
 """Log-triage Workflow Agent defined with the direct Python API (Flink Agents 0.4.0).
 
-Same graph as the YAML example; Resources and Actions are declared with decorators.
-Resource names are the decorated method names.
+Same graph as the YAML example (yaml_app/agent.yaml): Resources are declared with
+decorators, and resource names are the decorated method names. The Actions and the Tool
+delegate to the shared implementations in ``log_triage.actions`` and
+``log_triage.backends``.
 """
 
 from flink_agents.api.agents.agent import Agent
@@ -18,11 +20,9 @@ from flink_agents.api.prompts.prompt import Prompt
 from flink_agents.api.resource import ResourceDescriptor, ResourceName
 from flink_agents.api.runner_context import RunnerContext
 
-# Mandatory Ollama setup argument (str): a model tag available on the Ollama server.
-OLLAMA_MODEL = "TODO_REQUIRED_MODEL"
-
-# TODO(user): write the triage instructions; {placeholders} must match prompt_args.
-TRIAGE_PROMPT_TEXT = "TODO(user): triage prompt"
+from log_triage import actions, backends
+from log_triage.config import setting
+from log_triage.triage_logic import TRIAGE_PROMPT
 
 
 class LogTriageAgent(Agent):
@@ -31,14 +31,16 @@ class LogTriageAgent(Agent):
     @chat_model_connection
     @staticmethod
     def chat_model_connection() -> ResourceDescriptor:
-        """Python Ollama connection. Optional: base_url (default http://localhost:11434),
-        request_timeout."""
-        return ResourceDescriptor(clazz=ResourceName.ChatModel.OLLAMA_CONNECTION)
+        return ResourceDescriptor(
+            clazz=ResourceName.ChatModel.OLLAMA_CONNECTION,
+            base_url=setting("OLLAMA_BASE_URL"),
+            request_timeout=float(setting("OLLAMA_REQUEST_TIMEOUT")),
+        )
 
     @prompt
     @staticmethod
     def triage_prompt() -> Prompt:
-        return Prompt.from_text(TRIAGE_PROMPT_TEXT)
+        return Prompt.from_text(TRIAGE_PROMPT)
 
     @chat_model_setup
     @staticmethod
@@ -46,47 +48,33 @@ class LogTriageAgent(Agent):
         return ResourceDescriptor(
             clazz=ResourceName.ChatModel.OLLAMA_SETUP,
             connection="chat_model_connection",
-            model=OLLAMA_MODEL,
+            model=setting("OLLAMA_MODEL"),
+            temperature=0,
+            think=setting("OLLAMA_THINK").lower() == "true",
             prompt="triage_prompt",
             tools=["lookup_known_issue"],
         )
 
     @tool
     @staticmethod
-    def lookup_known_issue(request: str) -> str:
-        """Look up known issues related to a log event.
+    def lookup_known_issue(source: str, description: str) -> str:
+        """Look up known issues for a log source.
 
         Parameters
         ----------
-        request : str
-            Description of the log event to look up.
+        source : str
+            The log record's source, e.g. payments-api.
+        description : str
+            A short description of the problem in the record.
         """
-        # TODO(user): define the request/result contract, the backing store or
-        # service, authentication, and the not-found / error behaviour.
-        raise NotImplementedError("TODO(user): connect the known-issue lookup backend")
+        return backends.lookup_known_issue(source, description)
 
     @action(EventType.InputEvent)
     @staticmethod
     def triage_log(event: Event, ctx: RunnerContext) -> None:
-        """Starts one run per LogRecord.
-
-        ``event.input`` is a LogRecord; ``ctx.short_term_memory`` is keyed state for its
-        ``source``. Start the chat/tool loop with
-        ``ctx.send_event(ChatRequestEvent(model="chat_model", messages=[...], prompt_args={...}))``.
-
-        TODO(user): per-source state (content, size, eviction), message/prompt_args
-        construction, and malformed-record handling.
-        """
-        raise NotImplementedError(
-            "TODO(user): update per-source state and send ChatRequestEvent(model='chat_model')"
-        )
+        actions.triage_log(event, ctx)
 
     @action(EventType.ChatResponseEvent)
     @staticmethod
     def emit_triage_result(event: Event, ctx: RunnerContext) -> None:
-        """Ends the run. ``event.response.text`` holds the model's final answer; emit
-        ``OutputEvent(output=...)`` to produce a result record.
-
-        TODO(user): result shape, parsing, state write-back, and parse-failure handling.
-        """
-        raise NotImplementedError("TODO(user): parse the chat response and emit OutputEvent")
+        actions.emit_triage_result(event, ctx)

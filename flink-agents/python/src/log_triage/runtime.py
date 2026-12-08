@@ -21,9 +21,6 @@ from pyflink.datastream.connectors.kafka import (
 
 from log_triage.types import LogRecord
 
-PLACEHOLDER = "TODO_REQUIRED_"
-
-
 def stream_env() -> StreamExecutionEnvironment:
     """Local MiniCluster environment that can see this project's Python environment.
 
@@ -66,6 +63,7 @@ def parse_args(description: str) -> argparse.Namespace:
     )
     parser.add_argument("--input-topic", default="log-records")
     parser.add_argument("--output-topic", default="triage-results")
+    parser.add_argument("--dead-letter-topic", default="triage-dead-letter")
     parser.add_argument("--group-id", default="log-triage")
     parser.add_argument(
         "--connector-jar",
@@ -74,15 +72,6 @@ def parse_args(description: str) -> argparse.Namespace:
         help="Extra connector JAR for local runs (repeatable), e.g. flink-sql-connector-kafka.",
     )
     return parser.parse_args()
-
-
-def require_filled(text: str, where: str) -> None:
-    """Refuse a behaviour run while mandatory configuration is still a placeholder."""
-    if PLACEHOLDER in text:
-        raise SystemExit(
-            f"{where} still contains {PLACEHOLDER}* placeholders; fill them before "
-            "running with --input (deployment-only runs are allowed without them)."
-        )
 
 
 def add_connector_jars(env: StreamExecutionEnvironment, args: argparse.Namespace) -> None:
@@ -94,8 +83,8 @@ def log_records(env: StreamExecutionEnvironment, args: argparse.Namespace) -> Da
     """LogRecord stream: empty (deployment check), a JSON-lines file, or a Kafka topic.
 
     With Kafka, the job is unbounded: it stays RUNNING and invokes the agent for every
-    record. While the Action/Tool bodies are skeletons, the first record fails the job
-    with NotImplementedError.
+    record. Produce records keyed by ``source`` (deploy/k8s/produce.sh does), so that
+    records from one source stay in one partition, in order.
     """
     if args.kafka_bootstrap:
         source = (
@@ -124,23 +113,35 @@ def log_records(env: StreamExecutionEnvironment, args: argparse.Namespace) -> Da
     return lines.map(LogRecord.model_validate_json)
 
 
-def write_results(results: DataStream, args: argparse.Namespace) -> None:
-    """Print results, or write them as JSON strings to the Kafka output topic.
-
-    TODO(user): replace json.dumps once emit_triage_result defines the result shape.
-    """
-    if not args.kafka_bootstrap:
-        results.print()
-        return
-    sink = (
+def _kafka_sink(bootstrap: str, topic: str) -> KafkaSink:
+    return (
         KafkaSink.builder()
-        .set_bootstrap_servers(args.kafka_bootstrap)
+        .set_bootstrap_servers(bootstrap)
         .set_record_serializer(
             KafkaRecordSerializationSchema.builder()
-            .set_topic(args.output_topic)
+            .set_topic(topic)
             .set_value_serialization_schema(SimpleStringSchema())
             .build()
         )
         .build()
     )
-    results.map(lambda r: json.dumps(r, default=str), output_type=Types.STRING()).sink_to(sink)
+
+
+def write_results(results: DataStream, args: argparse.Namespace) -> None:
+    """Print the outputs, or split them by kind into the results and dead-letter topics.
+
+    Every output is a dict with ``kind`` = ``result`` or ``dead_letter``
+    (see log_triage.triage_logic).
+    """
+    def to_json(stream: DataStream) -> DataStream:
+        return stream.map(lambda r: json.dumps(r, default=str), output_type=Types.STRING())
+
+    if not args.kafka_bootstrap:
+        to_json(results).print()
+        return
+    to_json(results.filter(lambda r: r.get("kind") == "result")).sink_to(
+        _kafka_sink(args.kafka_bootstrap, args.output_topic)
+    )
+    to_json(results.filter(lambda r: r.get("kind") == "dead_letter")).sink_to(
+        _kafka_sink(args.kafka_bootstrap, args.dead_letter_topic)
+    )

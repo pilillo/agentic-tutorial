@@ -1,0 +1,20 @@
+[
+  {
+    "id": "KI-101",
+    "sources": ["payments-api"],
+    "keywords": ["card declined", "gateway timeout", "psp"],
+    "summary": "The payment provider's sandbox times out under load; retries succeed. Tracked with the provider."
+  },
+  {
+    "id": "KI-205",
+    "sources": ["search"],
+    "keywords": ["index refresh", "slow query", "shard"],
+    "summary": "Nightly index rebuild makes queries slow between 02:00 and 02:30 UTC."
+  },
+  {
+    "id": "KI-317",
+    "sources": ["auth"],
+    "keywords": ["token expired", "jwt", "clock skew"],
+    "summary": "Expired-token warnings after the mobile app's background refresh; expected, no action."
+  }
+]

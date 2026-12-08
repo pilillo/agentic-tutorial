@@ -9,3 +9,4 @@ log/
 # local data and secrets
 data/
 *.local.yaml
+out/

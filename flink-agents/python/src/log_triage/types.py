@@ -6,13 +6,15 @@ from pydantic import BaseModel
 class LogRecord(BaseModel):
     """One log event entering the agent.
 
-    ``source`` is the Flink key (component/host): every record with the same
-    ``source`` sees the same short-term memory (Flink keyed state).
+    ``source`` is the Flink key (component/host): every record with the same ``source``
+    sees the same short-term memory (Flink keyed state).
 
-    TODO(user): extend with the fields your log source actually provides
-    (timestamp, level, template id, ...). Only ``source`` is required by the
-    framework wiring, as the key selector.
+    ``ts`` is when the log line was written (ISO 8601); the agent reasons with it rather
+    than with the processing time. ``id`` is the record's own id, used to deduplicate
+    side effects; without one, a hash of the content is used.
     """
 
     source: str
     message: str
+    ts: str | None = None
+    id: str | None = None
