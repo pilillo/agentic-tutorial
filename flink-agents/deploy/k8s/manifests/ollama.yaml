@@ -1,0 +1,61 @@
+# Ollama chat-model server for the log-triage agents.
+# In-cluster endpoint: http://ollama.log-triage.svc.cluster.local:11434
+#
+# No model is pulled here (the model is a TODO_REQUIRED_MODEL choice). After choosing one:
+#   kubectl -n log-triage exec deploy/ollama -- ollama pull <model>
+# The kind cluster is CPU-only; on a GPU cluster add a GPU resource limit and node selector.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ollama-models
+  namespace: log-triage
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ollama
+  namespace: log-triage
+  labels: { app: ollama }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }   # the RWO volume cannot be shared by two pods
+  selector:
+    matchLabels: { app: ollama }
+  template:
+    metadata:
+      labels: { app: ollama }
+    spec:
+      containers:
+        - name: ollama
+          image: ollama/ollama:0.40.15
+          ports:
+            - { name: http, containerPort: 11434 }
+          env:
+            - { name: OLLAMA_HOST, value: "0.0.0.0:11434" }
+          volumeMounts:
+            - { name: models, mountPath: /root/.ollama }
+          readinessProbe:
+            httpGet: { path: /, port: http }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 500m, memory: 1Gi }
+            limits: { memory: 4Gi }
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: ollama-models
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ollama
+  namespace: log-triage
+spec:
+  selector: { app: ollama }
+  ports:
+    - { name: http, port: 11434, targetPort: http }

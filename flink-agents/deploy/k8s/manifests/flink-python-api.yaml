@@ -1,0 +1,30 @@
+# Direct-Python-API example as a Flink application cluster.
+# Kafka in/out as in flink-yaml-app.yaml. For a behaviour run, fill OLLAMA_MODEL in
+# api_app/agent.py, pass base_url=http://ollama.log-triage.svc.cluster.local:11434 to the
+# connection descriptor and rebuild the image.
+apiVersion: flink.apache.org/v1beta1
+kind: FlinkDeployment
+metadata:
+  name: log-triage-python-api
+  namespace: log-triage
+spec:
+  image: log-triage-python:0.1.0
+  imagePullPolicy: IfNotPresent
+  flinkVersion: v2_3
+  serviceAccount: flink
+  flinkConfiguration:
+    taskmanager.numberOfTaskSlots: "1"
+    execution.runtime-mode: STREAMING
+    python.executable: /opt/venv/bin/python
+    python.client.executable: /opt/venv/bin/python
+  jobManager:
+    resource: { memory: "1024m", cpu: 0.5 }
+  taskManager:
+    resource: { memory: "2048m", cpu: 1 }
+  job:
+    jarURI: local:///opt/flink/opt/flink-python-2.3.0.jar
+    entryClass: org.apache.flink.client.python.PythonDriver
+    args: ["-pyclientexec", "/opt/venv/bin/python", "-pym", "log_triage.api_app.main",
+           "--kafka-bootstrap", "kafka-kafka-bootstrap.log-triage.svc:9092", "--group-id", "log-triage-python-api"]
+    parallelism: 1
+    upgradeMode: stateless

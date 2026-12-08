@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>org.example</groupId>
+    <artifactId>log-triage-playground</artifactId>
+    <version>0.1.0</version>
+    <packaging>jar</packaging>
+    <name>Flink Agents 0.4.0 playground: log incident triage (direct Java API)</name>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <flink.version>2.3.0</flink.version>
+        <flink-agents.version>0.4.0</flink-agents.version>
+        <flink-connector-kafka.version>5.1.0-2.3</flink-connector-kafka.version>
+        <!-- Flink Agents 0.4.0 targets Java 11; run with JDK 17 (sdkman 17.0.7-tem). -->
+        <maven.compiler.release>17</maven.compiler.release>
+        <main.class>org.example.logtriage.Main</main.class>
+        <exec.args></exec.args>
+        <maven-compiler-plugin.version>3.14.1</maven-compiler-plugin.version>
+        <exec-maven-plugin.version>3.6.3</exec-maven-plugin.version>
+    </properties>
+
+    <dependencies>
+        <!-- Flink Agents: provided by the target deployment (flink-agents-dist-flink-2.3). -->
+        <dependency>
+            <groupId>org.apache.flink</groupId>
+            <artifactId>flink-agents-api</artifactId>
+            <version>${flink-agents.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.flink</groupId>
+            <artifactId>flink-agents-plan</artifactId>
+            <version>${flink-agents.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.flink</groupId>
+            <artifactId>flink-agents-runtime</artifactId>
+            <version>${flink-agents.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.flink</groupId>
+            <artifactId>flink-agents-integrations-chat-models-ollama</artifactId>
+            <version>${flink-agents.version}</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- Flink -->
+        <dependency>
+            <groupId>org.apache.flink</groupId>
+            <artifactId>flink-streaming-java</artifactId>
+            <version>${flink.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.flink</groupId>
+            <artifactId>flink-clients</artifactId>
+            <version>${flink.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <!-- Required: AgentsExecutionEnvironment references StreamTableEnvironment. -->
+            <groupId>org.apache.flink</groupId>
+            <artifactId>flink-table-api-java-bridge</artifactId>
+            <version>${flink.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <!-- FileSource for the JSON-lines input file (input argument). -->
+            <groupId>org.apache.flink</groupId>
+            <artifactId>flink-connector-files</artifactId>
+            <version>${flink.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <!-- KafkaSource / KafkaSink (Kafka mode). Provided: the Kubernetes image puts
+                 flink-sql-connector-kafka in lib/; local exec:exec runs get it from here. -->
+            <groupId>org.apache.flink</groupId>
+            <artifactId>flink-connector-kafka</artifactId>
+            <version>${flink-connector-kafka.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <!-- Flink Agents' TraceLoggerFactory needs log4j-core at runtime. A Flink
+                 distribution ships it in lib/ (2.25.3 for Flink 2.3.0); the Maven artifacts
+                 above do not, so add it for local MiniCluster runs. -->
+            <groupId>org.apache.logging.log4j</groupId>
+            <artifactId>log4j-core</artifactId>
+            <version>2.25.3</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>${maven-compiler-plugin.version}</version>
+                <configuration>
+                    <release>${maven.compiler.release}</release>
+                    <parameters>true</parameters>
+                </configuration>
+            </plugin>
+            <plugin>
+                <!-- Forked JVM (exec:exec, not exec:java) so the MiniCluster uses a normal
+                     classloader; compile scope includes the provided dependencies. -->
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>${exec-maven-plugin.version}</version>
+                <configuration>
+                    <executable>${java.home}/bin/java</executable>
+                    <classpathScope>compile</classpathScope>
+                    <commandlineArgs>-classpath %classpath ${main.class} ${exec.args}</commandlineArgs>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

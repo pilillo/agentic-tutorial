@@ -1,0 +1,34 @@
+# YAML-API example as a Flink application cluster (one job per FlinkDeployment).
+# Reads LogRecord JSON from the Kafka topic log-records and writes results to
+# triage-results. The job stays RUNNING; while the Action/Tool bodies are skeletons, the
+# first record fails it with NotImplementedError. For a behaviour run, fill the
+# TODO_REQUIRED_* values in agent.yaml, set base_url on chat_model_connection to
+# http://ollama.log-triage.svc.cluster.local:11434 and rebuild the image.
+apiVersion: flink.apache.org/v1beta1
+kind: FlinkDeployment
+metadata:
+  name: log-triage-yaml
+  namespace: log-triage
+spec:
+  image: log-triage-python:0.1.0
+  imagePullPolicy: IfNotPresent
+  flinkVersion: v2_3
+  serviceAccount: flink
+  flinkConfiguration:
+    taskmanager.numberOfTaskSlots: "1"
+    execution.runtime-mode: STREAMING
+    python.executable: /opt/venv/bin/python
+    python.client.executable: /opt/venv/bin/python
+  jobManager:
+    resource: { memory: "1024m", cpu: 0.5 }
+  taskManager:
+    resource: { memory: "2048m", cpu: 1 }
+  job:
+    jarURI: local:///opt/flink/opt/flink-python-2.3.0.jar
+    entryClass: org.apache.flink.client.python.PythonDriver
+    args: ["-pyclientexec", "/opt/venv/bin/python", "-pym", "log_triage.yaml_app.main",
+           "--kafka-bootstrap", "kafka-kafka-bootstrap.log-triage.svc:9092", "--group-id", "log-triage-yaml"]
+    parallelism: 1
+    # Short-term memory is keyed state: stateless upgrades discard it. Configure
+    # checkpoints/savepoints and use savepoint or last-state to keep it.
+    upgradeMode: stateless

@@ -1,0 +1,48 @@
+# Flink Agents 0.4.0 YAML API (validate with ../../../schemas/flink-agents-0.4.0-yaml-schema.json).
+#
+# Event graph:
+#   input ──> triage_log (custom) ──ChatRequestEvent──> chat_model_action (built-in)
+#   chat_model_action <──> tool_call_action (built-in) via lookup_known_issue
+#   chat_response ──> emit_triage_result (custom) ──> OutputEvent
+#
+# The built-in chat/tool Actions are added automatically; they are not declared here.
+agents:
+  - name: log_triage_agent
+    description: Per-source log triage (alert vs noise) using recent per-key history and a known-issue lookup Tool.
+
+    actions:
+      - name: triage_log
+        type: python
+        function: log_triage.yaml_app.actions:triage_log
+        trigger_conditions: [input]
+      - name: emit_triage_result
+        type: python
+        function: log_triage.yaml_app.actions:emit_triage_result
+        trigger_conditions: [chat_response]
+
+    chat_model_connections:
+      - name: chat_model_connection
+        clazz: ollama
+        type: python
+        # No mandatory arguments. Optional: base_url (default http://localhost:11434),
+        # request_timeout (seconds).
+
+    prompts:
+      - name: triage_prompt
+        # TODO(user): write the triage instructions. Use {placeholders} that match the
+        # prompt_args sent by triage_log in ChatRequestEvent.
+        text: "TODO(user): triage prompt"
+
+    chat_model_setups:
+      - name: chat_model
+        clazz: ollama
+        type: python
+        connection: chat_model_connection
+        model: TODO_REQUIRED_MODEL  # Ollama model tag available on the server (str)
+        prompt: triage_prompt
+        tools: [lookup_known_issue]
+
+    tools:
+      - name: lookup_known_issue
+        type: python
+        function: log_triage.yaml_app.tools:lookup_known_issue

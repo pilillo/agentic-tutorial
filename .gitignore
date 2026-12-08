@@ -1,0 +1,10 @@
+# Shared ignores; each track also has its own .gitignore
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.DS_Store
+.idea/
+*.iml
+target/

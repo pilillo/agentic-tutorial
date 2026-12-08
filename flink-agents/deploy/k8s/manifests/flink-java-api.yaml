@@ -1,0 +1,27 @@
+# Direct-Java-API example as a Flink application cluster (no Python needed).
+# Kafka in/out as in flink-yaml-app.yaml. For a behaviour run, set OLLAMA_ENDPOINT in
+# LogTriageAgent to http://ollama.log-triage.svc.cluster.local:11434 and OLLAMA_MODEL,
+# then rebuild the image.
+apiVersion: flink.apache.org/v1beta1
+kind: FlinkDeployment
+metadata:
+  name: log-triage-java-api
+  namespace: log-triage
+spec:
+  image: log-triage-java:0.1.0
+  imagePullPolicy: IfNotPresent
+  flinkVersion: v2_3
+  serviceAccount: flink
+  flinkConfiguration:
+    taskmanager.numberOfTaskSlots: "1"
+    execution.runtime-mode: STREAMING
+  jobManager:
+    resource: { memory: "1024m", cpu: 0.5 }
+  taskManager:
+    resource: { memory: "1536m", cpu: 1 }
+  job:
+    jarURI: local:///opt/flink/usrlib/log-triage-playground-0.1.0.jar
+    entryClass: org.example.logtriage.Main
+    args: ["--kafka-bootstrap", "kafka-kafka-bootstrap.log-triage.svc:9092", "--group-id", "log-triage-java-api"]
+    parallelism: 1
+    upgradeMode: stateless
