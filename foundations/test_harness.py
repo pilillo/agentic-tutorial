@@ -5,7 +5,7 @@
 
 import pytest
 
-from harness import SCRIPT, StepLimit, call, run_agent, scripted
+from harness import SCRIPT, StepLimit, call, run_agent, scripted, shown
 
 
 def answer(content: str) -> dict:
@@ -51,3 +51,9 @@ def test_an_answer_before_any_tool_call_is_refused():
     result, messages = run_agent("checkout?", model)
     assert "without checking the service" in messages[3]["content"]
     assert result["cause"] == "12% errors"
+
+
+def test_shown_prints_each_request_and_reply(capsys):
+    run_agent("checkout?", shown(scripted(SCRIPT)))
+    out = capsys.readouterr().out
+    assert out.count("request\n") == 4 and '"tool_calls"' in out and '"tools"' in out

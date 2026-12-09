@@ -1,0 +1,180 @@
+# Controlling what an agent may do
+
+The tools in [the agent loop](agent-harness.md) only read: an error rate, a list of deploys. The
+worst a confused model can do with them is waste a few calls. This chapter is about the two
+things that change that:
+
+- **tools that act** on a system, such as a rollback. Here the harness stops and asks a person.
+- **code the model writes**, run by a tool. Here the code runs in a sandbox.
+
+Both are added to the same loop, through the same place: `run_tool`, the one function that
+stands between the model's request and your system.
+
+## Asking a person first
+
+An agent that can **change** something, such as rolling back a
+deploy, needs a way to stop and ask. [`foundations/escalation.py`](../foundations/escalation.py)
+adds a `rollback` tool and passes `run_agent` an `approve` function. The loop calls it before
+every tool. Reading tools pass. For `rollback`, a person answers at the terminal:
+
+<!-- excerpt: ../foundations/escalation.py#CHANGES_SOMETHING,ask_the_engineer -->
+```python
+CHANGES_SOMETHING = {"rollback"}  # tools that need a person's yes
+
+
+def ask_the_engineer(name: str, args: dict) -> tuple[bool, str]:
+    """The approval step: reading tools pass, anything that changes a system waits for a yes."""
+    if name not in CHANGES_SOMETHING:
+        return True, ""
+    answer = input(f"  approve {name}({args})? [y/N] ").strip().lower()
+    if answer == "y":
+        return True, "approved"
+    return False, input("  why not? ").strip() or "no reason given"
+```
+
+In `run_tool`, a "no" never reaches the tool. Its reason goes back to the model as the tool's
+result, so the model can answer without the action:
+
+```python
+if approve is not None:
+    allowed, why = approve(name, args)
+    if not allowed:
+        return f"not done: the on-call engineer said no ({why}). Don't retry it."
+return tools[name](**args)
+```
+
+A run with `qwen3:1.7b` and `THINK=on`, where the engineer answered "n" and gave a reason.
+The `approve` prompt comes first because the transcript is printed after the run:
+
+```text
+  approve rollback({'service': 'checkout'})? [y/N] n
+  why not? peak hour, page the checkout team first
+user      Checkout has been failing since about 14:00. Fix it.
+  thinks  [...] Maybe those deployments caused the issue. [...]
+model     calls rollback({'service': 'checkout'})
+  tool    rollback -> not done: the on-call engineer said no (peak hour, page the checkout team first). Don't retry it.
+  thinks  [...] the engineer is advising to wait and prioritize the c[...]
+model     {"cause": "On-call engineer advised to prioritize checkout team's attention over retrying rollback due to peak hour.", "action": "escalate"}
+
+answer: {'cause': "On-call engineer advised to prioritize checkout team's attention over retrying rollback due to peak hour.", 'action': 'escalate'}
+rolled back: nothing
+```
+
+Three things to read in it:
+
+- **The check worked.** The model asked for a rollback without checking a single tool first,
+  which is exactly why a person approves it. Nothing was rolled back.
+- **The model used the "no".** It did not retry, and it escalated, quoting the reason.
+- **Without thinking, this model never asked for the rollback at all.** In two runs without
+  `THINK=on`, it read the deploys and answered `scale_up`. Whether a tool gets called is up to
+  the model; whether it runs is up to the harness.
+
+What decides "needs a person" is code, not the model: a set of tool names here, a rule on the
+arguments in a real system (a rollback in staging passes, in production it asks). The
+weaknesses of this version are the ones the frameworks fix. `input()` blocks the process, so
+the person must be at that terminal, and if the process dies while it waits, the run is lost.
+[PydanticAI lesson 12](../pydantic-ai/docs/12-tool-permissions.md) returns the pending call to
+the caller instead of blocking, and [LangGraph lesson 7](../langgraph/docs/07-human-in-the-loop.md)
+pauses the run in a checkpoint, so the answer can come hours later, from another process.
+
+```bash
+python3 foundations/escalation.py                  # you answer the prompt
+MODEL=scripted python3 foundations/escalation.py   # offline, the answer is scripted
+THINK=on python3 foundations/escalation.py
+```
+
+## Running code in a sandbox
+
+The tools here are functions you wrote. Some agents get a tool that runs *code the model
+writes*: a calculation, a data transformation, a script. That code can do anything your process
+can: read files and environment variables, call the network, fill the memory, never stop. So it
+runs somewhere it can't: a **sandbox**.
+
+[`foundations/sandbox.py`](../foundations/sandbox.py) runs each snippet in a new Docker
+container with no network, a read-only filesystem, a non-root user, and limits on memory,
+processes and time:
+
+<!-- excerpt: ../foundations/sandbox.py#LIMITS,run_in_sandbox -->
+```python
+LIMITS = [
+    "--network", "none",                 # no network at all
+    "--read-only", "--tmpfs", "/tmp:rw,size=16m",  # nothing writable but a small /tmp
+    "--memory", "128m", "--memory-swap", "128m",   # no swap either
+    "--cpus", "0.5",
+    "--pids-limit", "32",                # no fork bombs
+    "--user", "65534:65534",             # nobody, not root
+    "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+]
+
+
+def run_in_sandbox(code: str, timeout: float = TIMEOUT_S) -> str:
+    """Run Python code in a fresh container; return what it printed, or why it stopped."""
+    name = f"sandbox-{uuid.uuid4().hex[:12]}"
+    command = ["docker", "run", "--rm", "-i", "--name", name, *LIMITS, IMAGE, "python", "-"]
+    try:
+        done = subprocess.run(command, input=code, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        subprocess.run(["docker", "kill", name], capture_output=True)  # the client's timeout doesn't stop the container
+        return f"stopped: still running after {timeout:.0f}s"
+    if done.returncode == 137:
+        return "stopped: killed (out of memory)"
+    output = (done.stdout + done.stderr).strip().splitlines()
+    return "\n".join(output[-3:]) or f"exit {done.returncode}"
+```
+
+`python3 foundations/sandbox.py` runs ten snippets an agent should not be able to run
+successfully, and prints how each one ended:
+
+```text
+a normal computation         -> 499999500000
+call the internet            -> urllib.error.URLError: <urlopen error [Errno -3] Try again>
+write outside /tmp           -> OSError: [Errno 30] Read-only file system: '/etc/agent-was-here'
+write to /tmp                -> wrote /tmp/scratch
+look for the host's files    -> ['.dockerenv', 'bin', 'dev', 'etc', 'home', 'lib', 'media', 'mnt', 'opt', 'proc', 'root', 'run', 'sbin', 'srv', 'sys', 'tmp', 'usr', 'var']
+read the host's environment  -> ['GPG_KEY', 'HOME', 'HOSTNAME', 'LANG', 'PATH', 'PYTHON_SHA256', 'PYTHON_VERSION']
+take all the memory          -> stopped: killed (out of memory)
+fork bomb                    -> BlockingIOError: [Errno 11] Resource temporarily unavailable
+loop forever                 -> stopped: still running after 10s
+become root                  -> PermissionError: [Errno 1] Operation not permitted
+```
+
+The environment holds only the image's own variables (`GPG_KEY` is the public key that signed
+the Python release), and the filesystem is the image's, not yours. The `RUN_PYTHON_SCHEMA` in
+the same file makes it a tool for the harness. A container shares the host's kernel, so this is
+the weakest real sandbox. [Sandboxes for agents](production/08-sandboxes.md) compares the
+stronger options: gVisor, microVMs, WebAssembly, hosted sandboxes, and the OS-level sandboxes
+that coding agents use.
+
+## What this harness leaves out
+
+The loop of the previous chapter, with these two additions, is complete for one question in one
+process. Everything below is missing, and each row is a chapter of this book. [What each framework provides](frameworks.md) has the full
+table.
+
+| Missing piece | What goes wrong without it | PydanticAI | LangGraph | Flink Agents |
+|---|---|---|---|---|
+| Typed output and validators | hand-written JSON checks like `validate` | [2](../pydantic-ai/docs/02-structured-output.md), [5](../pydantic-ai/docs/05-retries-and-validation.md) | [3](../langgraph/docs/03-llm-structured.md) | [3](../flink-agents/docs/03-structured-output.md) |
+| Tool schemas from type hints | schemas written by hand, drifting from the code | [3](../pydantic-ai/docs/03-tools.md) | [4](../langgraph/docs/04-tools.md) | [4](../flink-agents/docs/04-tools.md) |
+| Fixed steps around the model | the model decides what to check, and skips things | [10](../pydantic-ai/docs/10-routing.md) | [1](../langgraph/docs/01-graph-basics.md), [5](../langgraph/docs/05-routing.md) | [6](../flink-agents/docs/06-events-and-branching.md) |
+| Memory between runs | each question starts from nothing | [13](../pydantic-ai/docs/13-short-term-memory.md), [14](../pydantic-ai/docs/14-long-term-memory.md) | [6](../langgraph/docs/06-checkpointers.md), [10](../langgraph/docs/10-long-term-memory.md) | [7](../flink-agents/docs/07-memory.md) |
+| Surviving a crash | a crash mid-run loses the run, or repeats a side effect | durable-execution integrations | [6](../langgraph/docs/06-checkpointers.md), [9](../langgraph/docs/09-durable-side-effects.md) | [9](../flink-agents/docs/09-durable-execution.md) |
+| A person approves an action | the loop can only run to the end, or block | [12](../pydantic-ai/docs/12-tool-permissions.md) | [7](../langgraph/docs/07-human-in-the-loop.md) | through a topic, outside the run |
+| Running model-written code safely | the code runs with your permissions | [production 8](production/08-sandboxes.md) | [production 8](production/08-sandboxes.md) | [production 8](production/08-sandboxes.md) |
+| Many inputs at once | one process, one question at a time | `asyncio` | [11](../langgraph/docs/11-fan-out.md) | [10](../flink-agents/docs/10-datastream-and-windows.md) |
+| Testing without a model | the `scripted` helper here, rewritten per project | [8](../pydantic-ai/docs/08-testing.md) | [14](../langgraph/docs/14-testing.md) | [13](../flink-agents/docs/13-testing.md) |
+| Seeing what happened | `print_transcript` | [production 5](production/05-observability-and-cost.md) | [13](../langgraph/docs/13-streaming.md) | [12](../flink-agents/docs/12-observability.md) |
+
+The next two chapters step back from a single run: [architectural patterns](../pydantic-ai/docs/architecture-patterns.md)
+for how an agent fits into a system, and [stateless and stateful agents](architecture.md) for
+where its state lives. That second question is what splits the three frameworks into two
+kinds.
+
+## Try it
+
+- Approve the rollback in `escalation.py`, then run it again with the same question: the
+  rollback runs twice. That's the problem [LangGraph lesson 9](../langgraph/docs/09-durable-side-effects.md)
+  and [Flink Agents lesson 9](../flink-agents/docs/09-durable-execution.md) solve.
+- Change `ask_the_engineer` so a rollback passes without asking when the error rate is above
+  20%. Is that rule safer than asking every time, or just faster?
+- Add `run_python` from `sandbox.py` to the harness tools, and ask the model to compute how
+  many failed requests 12% of 40,000 is. Then ask it to read `/etc/passwd` on your machine.

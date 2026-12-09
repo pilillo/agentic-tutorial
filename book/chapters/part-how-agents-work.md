@@ -1,6 +1,8 @@
 Every agent framework is built on the same small loop: send the conversation to a model, run the
-tools it asks for, check its answer, repeat. The first chapter builds that loop in plain Python
-and runs it against a real model, so you can see what it can and can't guarantee.
+tools it asks for, check its answer, repeat. The first chapter takes that loop apart, one step at
+a time, with a real model: what is sent, what comes back, and what the harness does with it. The
+second adds what an agent that acts needs: a person who approves, and a sandbox for code the
+model writes.
 
 The next two chapters zoom out from one run to a system:
 

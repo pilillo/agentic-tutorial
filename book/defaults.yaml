@@ -1,6 +1,6 @@
 # pandoc settings for the book: book/build/book.md -> book/build/agentic-tutorial.tex
 # The title and subtitle are here; build.sh adds the date and the commit.
-from: gfm+attributes+raw_attribute-tex_math_dollars
+from: gfm+attributes+raw_attribute+smart-tex_math_dollars
 to: latex
 standalone: true
 input-files:

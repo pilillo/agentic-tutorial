@@ -2,7 +2,7 @@
 
 A tool that runs code the model wrote gives the model your process's permissions: your files,
 your environment variables and credentials, your network, your CPU and memory. The same is true
-of a coding agent that runs shell commands. Approval ([the harness chapter](../agent-harness.md#asking-a-person-first))
+of a coding agent that runs shell commands. Approval ([controlling what an agent may do](../agent-control.md#asking-a-person-first))
 helps when a person can judge each action, but nobody can read every generated script. The
 code has to run somewhere where the worst it can do is acceptable: a **sandbox**.
 
@@ -91,7 +91,7 @@ Flink Agents `@tool`. Decide three things for that tool:
    on files it wrote, and is what code interpreters do. Never shared between users.
 3. **What happens on failure.** A timeout or a crash is a result for the model ("stopped: still
    running after 10s"), not an exception that ends the run, as with any other tool in
-   [the harness](../agent-harness.md#the-loop).
+   [the agent loop](../agent-harness.md#what-a-tool-result-does-to-the-loop).
 
 A Flink Agents job adds one constraint: the tool runs inside a stream operator, so a sandbox
 that takes a second to start limits throughput. Use a pool of warm sandboxes, or a hosted

@@ -2,6 +2,7 @@
 
     python3 foundations/harness.py                  # local Ollama, qwen3:1.7b
     THINK=on python3 foundations/harness.py         # and print the model's reasoning at each step
+    SHOW_HTTP=on python3 foundations/harness.py     # and print what is sent to the model and what comes back
     MODEL=scripted python3 foundations/harness.py   # offline, canned model replies
 
 Standard library only. The model is an on-call assistant: it checks a service with two
@@ -18,6 +19,7 @@ from typing import Callable
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 MODEL = os.getenv("MODEL", "qwen3:1.7b")
 THINK = os.getenv("THINK") == "on"  # let the model reason before each step, and print it
+SHOW_HTTP = os.getenv("SHOW_HTTP") == "on"  # print every request body and reply
 
 Message = dict
 Model = Callable[[list[Message]], Message]
@@ -76,9 +78,14 @@ def validate(content: str) -> dict:
 # ---- the model: one HTTP call per turn -----------------------------------------------------
 
 
-def ollama(messages: list[Message], schemas: list[dict] = TOOL_SCHEMAS) -> Message:
-    body = {"model": MODEL, "messages": messages, "tools": schemas, "stream": False,
+def request_body(messages: list[Message], schemas: list[dict] = TOOL_SCHEMAS) -> dict:
+    """Everything the model gets in one step: the whole conversation, plus every tool's schema."""
+    return {"model": MODEL, "messages": messages, "tools": schemas, "stream": False,
             "think": THINK, "options": {"temperature": 0}}
+
+
+def ollama(messages: list[Message], schemas: list[dict] = TOOL_SCHEMAS) -> Message:
+    body = request_body(messages, schemas)
     request = urllib.request.Request(f"{OLLAMA_URL}/api/chat", json.dumps(body).encode(),
                                      {"Content-Type": "application/json"})
     with urllib.request.urlopen(request, timeout=300) as response:
@@ -103,6 +110,20 @@ SCRIPT = [
 ]
 
 # ---- the loop ------------------------------------------------------------------------------
+
+
+def shown(model: Model) -> Model:
+    """Wrap a model so each step prints the request body and the reply, as JSON."""
+    step = 0
+
+    def wrapped(messages: list[Message]) -> Message:
+        nonlocal step
+        step += 1
+        print(f"---- step {step}: request\n{json.dumps(request_body(messages), indent=1)}")
+        reply = model(messages)
+        print(f"---- step {step}: reply\n{json.dumps(reply, indent=1)}")
+        return reply
+    return wrapped
 
 
 class StepLimit(RuntimeError):
@@ -167,6 +188,8 @@ def print_transcript(messages: list[Message]) -> None:
 
 def main() -> None:
     model = scripted(SCRIPT) if MODEL == "scripted" else ollama
+    if SHOW_HTTP:
+        model = shown(model)
     question = "Checkout has been failing since about 14:00. What should we do?"
     answer, messages = run_agent(question, model)
     print_transcript(messages)

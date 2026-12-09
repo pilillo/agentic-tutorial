@@ -3,6 +3,7 @@ book/chapters/introduction.md
 # How agents work
 book/chapters/part-how-agents-work.md
 docs/agent-harness.md
+docs/agent-control.md
 pydantic-ai/docs/architecture-patterns.md
 docs/architecture.md
 

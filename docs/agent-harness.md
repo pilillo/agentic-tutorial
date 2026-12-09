@@ -1,26 +1,282 @@
-# How an agent works: the harness
+# The agent loop: how an agent works
 
-An "agent" is a model called in a loop by ordinary code. The model only produces text. It
-can't check a service, read a database or remember anything between calls. The code around it,
-the **harness**, does all of that:
+An "agent" is a language model called in a loop by ordinary code. The model only turns text into
+more text. It can't check a service, read a database or remember anything between calls. The
+code around it, the **harness**, does all of that. Every framework in this book is this loop,
+plus what the loop leaves out.
 
-1. it sends the conversation so far, plus a description of the tools, to the model
-2. if the reply asks for tools, it runs them, appends the results, and goes back to 1
-3. if the reply is meant to be the answer, it checks it; if the check fails, it says why and
-   goes back to 1
-4. it stops after a fixed number of model calls, answer or not
+This chapter takes one small agent apart. First the ideas: what one step is, what happens when
+the model "calls a tool", and what the result does to the loop. Then the code, about 100 lines
+of plain Python with no framework: [`foundations/harness.py`](../foundations/harness.py).
 
-Every framework in this book is that loop plus what the loop leaves out. This chapter builds
-the loop in about 100 lines of plain Python, with no framework, so the framework chapters can
-be read as "how X does this part, and what it adds". The code is
-[`foundations/harness.py`](../foundations/harness.py), and its tests are in
-[`foundations/test_harness.py`](../foundations/test_harness.py).
+## The example: a failing checkout
 
-## The tools: functions plus a schema
+An on-call engineer asks: *"Checkout has been failing since about 14:00. What should we do?"*
 
-A tool is a normal function. The model never runs it. It sees a JSON schema with a name, a
-description and the parameters, and asks for a call by name. Here the `enum` limits `service`
-to the names the tools know, so the model can't invent one:
+The agent has two tools. Each is a plain function that returns a line of text:
+
+| Tool | Returns for `checkout` |
+|---|---|
+| `error_rate(service)` | `12.0% of requests failing in the last 15 minutes` |
+| `recent_deploys(service)` | `v2.4.1 at 14:02: payment client timeout lowered from 30s to 3s` |
+
+It must answer with a JSON object: a cause, and one of three actions, `rollback`, `scale_up`
+or `escalate`.
+
+The right answer needs both tools: the failures started with a deploy that cut a timeout to
+3 seconds, so roll it back. Keep that in mind: the real model in this chapter doesn't always
+find it.
+
+## The loop in one picture
+
+A **step** is one call to the model. In each step, the harness sends the whole conversation so
+far and gets one reply back. What it does next depends only on that reply:
+
+```mermaid
+flowchart TD
+    Q([question]) --> S[send the conversation<br/>and the tool schemas to the model]
+    S --> R{the reply}
+    R -->|asks for tools| T[run each tool;<br/>append the results]
+    T --> S
+    R -->|is text| C{is it a valid answer?}
+    C -->|yes| D([done: return the answer])
+    C -->|no| F[append why it was refused]
+    F --> S
+    S -.->|after max_steps calls| X([stop: StepLimit error])
+```
+
+There are exactly two ways out: a valid answer, or the step limit. A tool call never ends the
+run: after the tools, the model is always asked again.
+
+Over time, one run of the example looks like this:
+
+```mermaid
+sequenceDiagram
+    participant H as Harness (your code)
+    participant M as Model (Ollama)
+    participant T as Tools (your functions)
+    H->>M: step 1: system, question, tool schemas
+    M-->>H: tool call: error_rate(checkout)
+    H->>T: error_rate("checkout")
+    T-->>H: "12.0% of requests failing..."
+    Note over H: append the call and the result to the conversation
+    H->>M: step 2: system, question, call, result, tool schemas
+    M-->>H: text: {"cause": "...", "action": "scale_up"}
+    Note over H: check the answer: valid, so stop
+```
+
+The model and the tools never talk to each other. Everything goes through the harness, which is
+why the harness is where you check, limit, log and approve.
+
+## What "registering a tool" means
+
+Registering a tool does two separate things:
+
+1. **The harness keeps a name → function table.** `{"error_rate": error_rate, ...}`. When a
+   reply asks for `error_rate`, the harness looks the name up and calls the function. The code
+   stays in your process and runs with your permissions.
+2. **The model gets a description, as text, in every request.** A JSON schema: the name, one
+   sentence of description, and the parameters:
+
+```json
+{"type": "function", "function": {
+  "name": "error_rate",
+  "description": "Share of failing requests for a service.",
+  "parameters": {"type": "object",
+                 "properties": {"service": {"type": "string", "enum": ["checkout", "search"]}},
+                 "required": ["service"]}}}
+```
+
+What follows from that:
+
+- **The model never sees your code.** The description is all it knows about the tool. A vague
+  description gives vague tool use: it is a prompt, not documentation.
+- **The model can't run anything.** It can only ask. Whether the call happens, with which
+  arguments, is decided by the harness.
+- **The schema constrains the request.** The `enum` lists the services that exist, so the model
+  is steered away from inventing one. If it does anyway, the harness must still check (below).
+- **Tools cost tokens on every step.** The model keeps nothing between steps, so the schemas are
+  sent each time. Here, the first request is 91 tokens without the two schemas and 268 with
+  them. Twenty tools with long descriptions can cost more than the conversation.
+
+## One step, in full
+
+`SHOW_HTTP=on` prints what the harness sends and what comes back:
+
+```bash
+SHOW_HTTP=on THINK=on python3 foundations/harness.py
+```
+
+This is a real run with `qwen3:1.7b`, cut down: the tool schemas are replaced by `[2 tool
+schemas]` and the model's reasoning by `"..."`.
+
+**Step 1, request.** The instructions, the question, and the tools:
+
+```json
+{"model": "qwen3:1.7b",
+ "messages": [
+  {"role": "system", "content": "You are an on-call assistant. Check the service with the tools before answering.\nWhen you know the cause, reply with only a JSON object:\n{\"cause\": \"<one sentence>\", \"action\": \"rollback\" | \"scale_up\" | \"escalate\"}"},
+  {"role": "user", "content": "Checkout has been failing since about 14:00. What should we do?"}],
+ "tools": [2 tool schemas],
+ "think": true, "options": {"temperature": 0}}
+```
+
+**Step 1, reply.** No text. A request to call a tool, with arguments:
+
+```json
+{"role": "assistant", "content": "", "thinking": "...",
+ "tool_calls": [{"function": {"name": "error_rate", "arguments": {"service": "checkout"}}}]}
+```
+
+**Between the steps, the harness works.** It looks up `error_rate`, calls
+`error_rate(service="checkout")`, and appends two messages: the model's reply, and the result.
+
+**Step 2, request.** The same request, with the list two messages longer:
+
+```json
+ "messages": [
+  {"role": "system", "content": "You are an on-call assistant. ..."},
+  {"role": "user", "content": "Checkout has been failing since about 14:00. What should we do?"},
+  {"role": "assistant", "content": "", "thinking": "...",
+   "tool_calls": [{"function": {"name": "error_rate", "arguments": {"service": "checkout"}}}]},
+  {"role": "tool", "tool_name": "error_rate", "content": "12.0% of requests failing in the last 15 minutes"}],
+ "tools": [2 tool schemas]
+```
+
+**Step 2, reply.** Text, meant as the answer:
+
+```json
+{"role": "assistant", "content": "{\"cause\": \"12% of requests failing in the last 15 minutes for checkout service\", \"action\": \"scale_up\"}", "thinking": "..."}
+```
+
+The harness checks it, it is valid, and the run ends. The conversation, step by step:
+
+| # | Role | Written by | Added |
+|---|---|---|---|
+| 1 | `system` | you, the developer: the instructions | before step 1 |
+| 2 | `user` | the engineer: the question | before step 1 |
+| 3 | `assistant` | the model: a tool call | after step 1 |
+| 4 | `tool` | the harness: the function's result | after step 1 |
+| 5 | `assistant` | the model: the answer | after step 2 |
+
+That list is the agent's whole memory during the run. When the run ends, it is gone, unless
+the harness stores it.
+
+## What the model does in a step
+
+Under the JSON, the model reads a single text and writes a continuation. Ollama builds that
+text from the request with the model's **chat template** (`ollama show qwen3:1.7b --template`
+prints it). For step 2 of the run above, it is, shortened:
+
+```text
+<|im_start|>system
+You are an on-call assistant. Check the service with the tools before answering. [...]
+
+# Tools
+You may call one or more functions to assist with the user query.
+You are provided with function signatures within <tools></tools> XML tags:
+<tools>
+{"type": "function", "function": {"name": "error_rate", "description": "Share of failing requests for a service.", [...]}}
+{"type": "function", "function": {"name": "recent_deploys", [...]}}
+</tools>
+For each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:
+<tool_call>
+{"name": <function-name>, "arguments": <args-json-object>}
+</tool_call><|im_end|>
+<|im_start|>user
+Checkout has been failing since about 14:00. What should we do? /think<|im_end|>
+<|im_start|>assistant
+<think>[the reasoning from step 1]</think>
+<tool_call>
+{"name": "error_rate", "arguments": {"service": "checkout"}}
+</tool_call><|im_end|>
+<|im_start|>user
+<tool_response>
+12.0% of requests failing in the last 15 minutes
+</tool_response><|im_end|>
+<|im_start|>assistant
+```
+
+The text ends where the model's reply should begin, and the model writes from there. So:
+
+- **The tool schemas are part of the system prompt.** "Registering a tool" is, for the model,
+  a paragraph of instructions.
+- **A tool call is text the model writes** in a format it was trained on: a `<tool_call>`
+  block with JSON inside. Ollama spots the block, parses it, and returns it as `tool_calls`
+  instead of `content`. A malformed block is just text, and the harness sees no call.
+- **A tool result is another message the model reads**, here as a `user` turn in a
+  `<tool_response>` block. The model can't tell a real result from text that only looks like one.
+- **Reasoning is more text, written first.** With `think` on, the model first writes inside a
+  `<think>` block. Ollama returns that as `thinking`. Writing it changes what the model writes
+  next, which is the point, but nothing in it runs or gets checked. Then it writes either a
+  tool call or the answer.
+- **Nothing carries over between steps.** Each step re-reads the whole text from the top. The
+  model "remembers" the first tool result only because the harness sends it again.
+
+Here is the reasoning from step 1 of the run, cut short (it is about 450 words). Then comes the
+tool call:
+
+```text
+thinking  [...] First, I need to check the error rate for the checkout service. If the error rate is
+          high, that might indicate a problem. [...] If the error rate is high, rollback might be
+          needed. But since we don't have the actual data, maybe we can't determine the cause yet.
+calls     error_rate({'service': 'checkout'})
+```
+
+And from step 2, before the answer:
+
+```text
+thinking  [...] The error rate is 12%, which is a moderate level. [...] Given the information, the
+          best action is to scale up to handle the current load and prevent more failures.
+answer    {"cause": "12% of requests failing in the last 15 minutes for checkout service", "action": "scale_up"}
+```
+
+This pattern is called **ReAct**: reason, act (call a tool), observe the result, and repeat
+until there is an answer. Nothing in the code says "ReAct": it is the loop, with the model
+choosing the next tool each step. Each framework's default agent is this loop (PydanticAI's
+`Agent`, LangGraph's `create_react_agent`, Flink Agents' `ReActAgent`).
+
+The reasoning shows *why* the model chose what it did, which is what you need when you fix a
+prompt. It is not a check: here the model thought about a rollback, never looked at the
+deploys, and answered `scale_up`. Thinking also makes every step several times slower, which is
+why the harness turns it off unless `THINK=on`.
+
+## What a tool result does to the loop
+
+A tool result is the harness's way of giving the model new information, and it shapes the run
+in four ways:
+
+- **It always leads to another step.** After running tools, the harness calls the model again.
+  Only the model's next reply can end the run, so a tool can't "return the answer".
+- **It is the only data the model gets.** If the result is wrong, empty or misleading, the
+  answer will be too. What a tool returns, and how it says it, is as much a part of the design
+  as the prompt.
+- **A failure is a result too.** If the function raises, or the model passes an unknown service,
+  the harness returns the error as text (`error: unknown tool or service 'payments'`). The model
+  reads it on the next step and can try again. The run doesn't crash.
+- **It makes every later step bigger.** Each result stays in the list and is sent again in every
+  following step. Long results fill the model's context window (Ollama's default for this model
+  is 4,096 tokens) and the start of the conversation is cut, without an error.
+
+Because a model can keep asking for tools forever, the loop has a **step limit**: after
+`max_steps` model calls without a valid answer, it gives up with an error.
+
+## When the run is done
+
+When a reply has no tool calls, the harness treats it as the answer and checks it: it must be
+JSON, with a string `cause` and one of the three actions. A failed check is not an error for
+the caller. The reason goes back to the model as a new `user` message
+(`Invalid answer: the reply is not a JSON object. ...`), and the loop takes another step.
+
+This is what frameworks call **structured output**: a schema, a validator, and a retry with the
+reason. The check is about the *shape* of the answer, not whether it is right. The run above
+passed it with the wrong action.
+
+## The code
+
+With the picture in mind, the code is short. Each part matches a box in the flowchart.
+
+**The tools and their schemas** (registering a tool):
 
 <!-- excerpt: ../foundations/harness.py#error_rate,recent_deploys,TOOLS,tool_schema,TOOL_SCHEMAS -->
 ```python
@@ -47,11 +303,7 @@ TOOL_SCHEMAS = [
 ]
 ```
 
-## The answer: what counts as "done"
-
-The model's reply is text. The harness decides whether it is an answer by checking it. A failed
-check is not an exception for the caller: the reason goes back to the model, which gets
-another try.
+**What counts as done** (the "is it a valid answer?" box):
 
 <!-- excerpt: ../foundations/harness.py#INSTRUCTIONS,ACTIONS,validate -->
 ```python
@@ -77,24 +329,26 @@ def validate(content: str) -> dict:
     return answer
 ```
 
-## The model: one HTTP call per turn
+**One step** (the "send to the model" box): one HTTP call, with the whole conversation:
 
-Each turn sends the whole conversation. The model keeps no state between calls, so the message
-list *is* the agent's memory during a run. When the run ends, so does that memory, unless the
-harness stores it somewhere.
-
-<!-- excerpt: ../foundations/harness.py#ollama -->
+<!-- excerpt: ../foundations/harness.py#request_body,ollama -->
 ```python
-def ollama(messages: list[Message], schemas: list[dict] = TOOL_SCHEMAS) -> Message:
-    body = {"model": MODEL, "messages": messages, "tools": schemas, "stream": False,
+def request_body(messages: list[Message], schemas: list[dict] = TOOL_SCHEMAS) -> dict:
+    """Everything the model gets in one step: the whole conversation, plus every tool's schema."""
+    return {"model": MODEL, "messages": messages, "tools": schemas, "stream": False,
             "think": THINK, "options": {"temperature": 0}}
+
+
+def ollama(messages: list[Message], schemas: list[dict] = TOOL_SCHEMAS) -> Message:
+    body = request_body(messages, schemas)
     request = urllib.request.Request(f"{OLLAMA_URL}/api/chat", json.dumps(body).encode(),
                                      {"Content-Type": "application/json"})
     with urllib.request.urlopen(request, timeout=300) as response:
         return json.load(response)["message"]
 ```
 
-## The loop
+**The loop.** `run_tool` is the "run each tool" box, `run_agent` is everything else. The
+`approve` parameter is for the [next chapter](agent-control.md):
 
 <!-- excerpt: ../foundations/harness.py#run_tool,run_agent -->
 ```python
@@ -134,21 +388,21 @@ def run_agent(question: str, model: Model = ollama, max_steps: int = 8, tools: d
     raise StepLimit(f"no valid answer after {max_steps} model calls")
 ```
 
-Three decisions in the loop come back in every framework:
+Three decisions in this code come back in every framework:
 
-- **A failing tool is a message, not a crash.** The model passed a wrong argument, or a
-  backend failed: the error text goes back to the model, and it can try again.
-- **The answer is checked, and a failed check is fed back.** This is structured output: a
-  schema, a validator and a retry with the reason.
-- **There is a step limit.** Without one, a model that keeps calling tools runs forever, and
-  you pay for every call.
+- **A failing tool is a message, not a crash.**
+- **The answer is checked, and a failed check is fed back.**
+- **There is a step limit.** Without one, you pay for every call of a model that never
+  finishes.
 
 ## Run it
 
 ```bash
 python3 foundations/harness.py                  # local Ollama, qwen3:1.7b
+THINK=on python3 foundations/harness.py         # print the model's reasoning at each step
+SHOW_HTTP=on python3 foundations/harness.py     # print each request and reply
 MODEL=scripted python3 foundations/harness.py   # offline: canned replies, shows every path
-uvx pytest foundations/                         # 12 tests, no model (3 need Docker)
+uvx pytest foundations/                         # 13 tests, no model (3 need Docker)
 ```
 
 The scripted run goes through every path: two tool calls, an answer that is not JSON and is
@@ -169,20 +423,18 @@ answer after 4 model calls: {'cause': 'v2.4.1 lowered the payment timeout to 3s'
 
 ## What the real model did
 
-The first version of the loop had no "tools first" rule. With `qwen3:1.7b` at temperature 0,
-the model answered straight away, without a single tool call, and the answer passed the check:
+The first version of the loop had no "tools first" rule. With `qwen3:1.7b` at temperature 0 and
+thinking off, the model answered straight away, without a single tool call, and the answer
+passed the check:
 
 ```text
 user      Checkout has been failing since about 14:00. What should we do?
 model     {"cause": "Checkout has been failing since about 14:00. The error rate for the service is high.", "action": "escalate"}
-
-answer after 1 model calls: {'cause': 'Checkout has been failing since about 14:00. The error rate for the service is high.', 'action': 'escalate'}
 ```
 
 The JSON is valid and "escalate" is an allowed action, but "the error rate is high" was never
 checked. **A schema checks the shape of an answer, not where it came from.** So the loop now
-refuses an answer until at least one tool has run (the `if not any(...)` line). The same run,
-three times in a row:
+refuses an answer until at least one tool has run (the `if not any(...)` line):
 
 ```text
 user      Checkout has been failing since about 14:00. What should we do?
@@ -191,225 +443,24 @@ user      Invalid answer: you answered without checking the service; call the to
 model     calls error_rate({'service': 'checkout'})
   tool    error_rate -> 12.0% of requests failing in the last 15 minutes
 model     {"cause": "Checkout has been failing since about 14:00. The error rate for the service is 12.0% in the last 15 minutes.", "action": "scale_up"}
-
-answer after 3 model calls: {'cause': 'Checkout has been failing since about 14:00. The error rate for the service is 12.0% in the last 15 minutes.', 'action': 'scale_up'}
 ```
 
-Now the cause quotes real data, but the model stopped after one tool. It never looked at the
-deploy that lowered the timeout, so it proposed `scale_up` instead of a rollback. The harness
-can force steps and shapes. It can't force good judgment. That takes a better prompt, a bigger
-model, a workflow that always gathers the same context before asking (the
+Now the cause quotes real data, but the model stopped after one tool, as it did with thinking
+on. It never looked at the deploy that lowered the timeout. The harness can force steps and
+shapes. It can't force good judgment. That takes a better prompt, a bigger model, a workflow
+that always gathers the same context before asking (the
 [LangGraph capstone](../langgraph/docs/15-incident-response.md) does this), and evals that
-measure how often the answer is right
-([PydanticAI lesson 16](../pydantic-ai/docs/16-evals.md)).
-
-## This loop is a ReAct agent
-
-The loop above is the pattern usually called **ReAct**, short for "reason and act". The model
-alternates between thinking about what it knows, acting with a tool, and observing the result,
-until it can answer. Nothing in the code says "ReAct": the pattern is just the loop, with the
-model choosing the next tool each turn. Every framework's default agent is this loop
-(PydanticAI's `Agent`, LangGraph's `create_react_agent`, Flink Agents' `ReActAgent`).
-
-`qwen3` can write out its reasoning before it replies. The harness turns this off by default
-(`"think": False` above), because it makes every call several times slower. `THINK=on` turns
-it on, and the transcript shows each thought as a `thinks` line:
-
-```bash
-THINK=on python3 foundations/harness.py
-```
-
-One run with `qwen3:1.7b`, with the thoughts cut short here (the first one is about 450 words):
-
-```text
-user      Checkout has been failing since about 14:00. What should we do?
-  thinks  [...] I need to check the error rate for the checkout service. If the error rate is
-          high, that might indicate a problem. [...] If the error rate is high, rollback might be
-          needed. But since we don't have the actual data, maybe we can't determine the cause yet.
-model     calls error_rate({'service': 'checkout'})
-  tool    error_rate -> 12.0% of requests failing in the last 15 minutes
-  thinks  [...] The error rate is 12%, which is a moderate level. [...] Given the information,
-          the best action is to scale up to handle the current load and prevent more failures.
-model     {"cause": "12% of requests failing in the last 15 minutes for checkout service", "action": "scale_up"}
-
-answer after 2 model calls: {'cause': '12% of requests failing in the last 15 minutes for checkout service', 'action': 'scale_up'}
-```
-
-That is reason, act, observe, reason, answer. Thinking made this run call a tool on its own
-turn, without the "tools first" refusal. It still did not make the model look at the deploys,
-although its first thought mentions a rollback. The thoughts help you see *why* the model
-chose something, which is what you need when you debug a prompt. They are not a guarantee
-that it chose well, and they cost tokens and time on every turn.
-
-## Asking a person first
-
-So far the tools only read. An agent that can **change** something, such as rolling back a
-deploy, needs a way to stop and ask. [`foundations/escalation.py`](../foundations/escalation.py)
-adds a `rollback` tool and passes `run_agent` an `approve` function. The loop calls it before
-every tool. Reading tools pass. For `rollback`, a person answers at the terminal:
-
-<!-- excerpt: ../foundations/escalation.py#CHANGES_SOMETHING,ask_the_engineer -->
-```python
-CHANGES_SOMETHING = {"rollback"}  # tools that need a person's yes
-
-
-def ask_the_engineer(name: str, args: dict) -> tuple[bool, str]:
-    """The approval step: reading tools pass, anything that changes a system waits for a yes."""
-    if name not in CHANGES_SOMETHING:
-        return True, ""
-    answer = input(f"  approve {name}({args})? [y/N] ").strip().lower()
-    if answer == "y":
-        return True, "approved"
-    return False, input("  why not? ").strip() or "no reason given"
-```
-
-In `run_tool`, a "no" never reaches the tool. Its reason goes back to the model as the tool's
-result, so the model can answer without the action:
-
-```python
-if approve is not None:
-    allowed, why = approve(name, args)
-    if not allowed:
-        return f"not done: the on-call engineer said no ({why}). Don't retry it."
-return tools[name](**args)
-```
-
-A run with `qwen3:1.7b` and `THINK=on`, where the engineer answered "n" and gave a reason.
-The `approve` prompt comes first because the transcript is printed after the run:
-
-```text
-  approve rollback({'service': 'checkout'})? [y/N] n
-  why not? peak hour, page the checkout team first
-user      Checkout has been failing since about 14:00. Fix it.
-  thinks  [...] Maybe those deployments caused the issue. [...]
-model     calls rollback({'service': 'checkout'})
-  tool    rollback -> not done: the on-call engineer said no (peak hour, page the checkout team first). Don't retry it.
-  thinks  [...] the engineer is advising to wait and prioritize the c[...]
-model     {"cause": "On-call engineer advised to prioritize checkout team's attention over retrying rollback due to peak hour.", "action": "escalate"}
-
-answer: {'cause': "On-call engineer advised to prioritize checkout team's attention over retrying rollback due to peak hour.", 'action': 'escalate'}
-rolled back: nothing
-```
-
-Three things to read in it:
-
-- **The check worked.** The model asked for a rollback without checking a single tool first,
-  which is exactly why a person approves it. Nothing was rolled back.
-- **The model used the "no".** It did not retry, and it escalated, quoting the reason.
-- **Without thinking, this model never asked for the rollback at all.** In two runs without
-  `THINK=on`, it read the deploys and answered `scale_up`. Whether a tool gets called is up to
-  the model; whether it runs is up to the harness.
-
-What decides "needs a person" is code, not the model: a set of tool names here, a rule on the
-arguments in a real system (a rollback in staging passes, in production it asks). The
-weaknesses of this version are the ones the frameworks fix. `input()` blocks the process, so
-the person must be at that terminal, and if the process dies while it waits, the run is lost.
-[PydanticAI lesson 12](../pydantic-ai/docs/12-tool-permissions.md) returns the pending call to
-the caller instead of blocking, and [LangGraph lesson 7](../langgraph/docs/07-human-in-the-loop.md)
-pauses the run in a checkpoint, so the answer can come hours later, from another process.
-
-```bash
-python3 foundations/escalation.py                  # you answer the prompt
-MODEL=scripted python3 foundations/escalation.py   # offline, the answer is scripted
-THINK=on python3 foundations/escalation.py
-```
-
-## Running code in a sandbox
-
-The tools here are functions you wrote. Some agents get a tool that runs *code the model
-writes*: a calculation, a data transformation, a script. That code can do anything your process
-can: read files and environment variables, call the network, fill the memory, never stop. So it
-runs somewhere it can't: a **sandbox**.
-
-[`foundations/sandbox.py`](../foundations/sandbox.py) runs each snippet in a new Docker
-container with no network, a read-only filesystem, a non-root user, and limits on memory,
-processes and time:
-
-<!-- excerpt: ../foundations/sandbox.py#LIMITS,run_in_sandbox -->
-```python
-LIMITS = [
-    "--network", "none",                 # no network at all
-    "--read-only", "--tmpfs", "/tmp:rw,size=16m",  # nothing writable but a small /tmp
-    "--memory", "128m", "--memory-swap", "128m",   # no swap either
-    "--cpus", "0.5",
-    "--pids-limit", "32",                # no fork bombs
-    "--user", "65534:65534",             # nobody, not root
-    "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
-]
-
-
-def run_in_sandbox(code: str, timeout: float = TIMEOUT_S) -> str:
-    """Run Python code in a fresh container; return what it printed, or why it stopped."""
-    name = f"sandbox-{uuid.uuid4().hex[:12]}"
-    command = ["docker", "run", "--rm", "-i", "--name", name, *LIMITS, IMAGE, "python", "-"]
-    try:
-        done = subprocess.run(command, input=code, capture_output=True, text=True, timeout=timeout)
-    except subprocess.TimeoutExpired:
-        subprocess.run(["docker", "kill", name], capture_output=True)  # the client's timeout doesn't stop the container
-        return f"stopped: still running after {timeout:.0f}s"
-    if done.returncode == 137:
-        return "stopped: killed (out of memory)"
-    output = (done.stdout + done.stderr).strip().splitlines()
-    return "\n".join(output[-3:]) or f"exit {done.returncode}"
-```
-
-`python3 foundations/sandbox.py` runs ten snippets an agent should not be able to run
-successfully, and prints how each one ended:
-
-```text
-a normal computation         -> 499999500000
-call the internet            -> urllib.error.URLError: <urlopen error [Errno -3] Try again>
-write outside /tmp           -> OSError: [Errno 30] Read-only file system: '/etc/agent-was-here'
-write to /tmp                -> wrote /tmp/scratch
-look for the host's files    -> ['.dockerenv', 'bin', 'dev', 'etc', 'home', 'lib', 'media', 'mnt', 'opt', 'proc', 'root', 'run', 'sbin', 'srv', 'sys', 'tmp', 'usr', 'var']
-read the host's environment  -> ['GPG_KEY', 'HOME', 'HOSTNAME', 'LANG', 'PATH', 'PYTHON_SHA256', 'PYTHON_VERSION']
-take all the memory          -> stopped: killed (out of memory)
-fork bomb                    -> BlockingIOError: [Errno 11] Resource temporarily unavailable
-loop forever                 -> stopped: still running after 10s
-become root                  -> PermissionError: [Errno 1] Operation not permitted
-```
-
-The environment holds only the image's own variables (`GPG_KEY` is the public key that signed
-the Python release), and the filesystem is the image's, not yours. The `RUN_PYTHON_SCHEMA` in
-the same file makes it a tool for the harness. A container shares the host's kernel, so this is
-the weakest real sandbox. [Sandboxes for agents](production/08-sandboxes.md) compares the
-stronger options: gVisor, microVMs, WebAssembly, hosted sandboxes, and the OS-level sandboxes
-that coding agents use.
-
-## What this harness leaves out
-
-The loop above is complete for one question in one process. Everything below is missing, and
-each row is a chapter of this book. [What each framework provides](frameworks.md) has the full
-table.
-
-| Missing piece | What goes wrong without it | PydanticAI | LangGraph | Flink Agents |
-|---|---|---|---|---|
-| Typed output and validators | hand-written JSON checks like `validate` | [2](../pydantic-ai/docs/02-structured-output.md), [5](../pydantic-ai/docs/05-retries-and-validation.md) | [3](../langgraph/docs/03-llm-structured.md) | [3](../flink-agents/docs/03-structured-output.md) |
-| Tool schemas from type hints | schemas written by hand, drifting from the code | [3](../pydantic-ai/docs/03-tools.md) | [4](../langgraph/docs/04-tools.md) | [4](../flink-agents/docs/04-tools.md) |
-| Fixed steps around the model | the model decides what to check, and skips things | [10](../pydantic-ai/docs/10-routing.md) | [1](../langgraph/docs/01-graph-basics.md), [5](../langgraph/docs/05-routing.md) | [6](../flink-agents/docs/06-events-and-branching.md) |
-| Memory between runs | each question starts from nothing | [13](../pydantic-ai/docs/13-short-term-memory.md), [14](../pydantic-ai/docs/14-long-term-memory.md) | [6](../langgraph/docs/06-checkpointers.md), [10](../langgraph/docs/10-long-term-memory.md) | [7](../flink-agents/docs/07-memory.md) |
-| Surviving a crash | a crash mid-run loses the run, or repeats a side effect | durable-execution integrations | [6](../langgraph/docs/06-checkpointers.md), [9](../langgraph/docs/09-durable-side-effects.md) | [9](../flink-agents/docs/09-durable-execution.md) |
-| A person approves an action | the loop can only run to the end, or block | [12](../pydantic-ai/docs/12-tool-permissions.md) | [7](../langgraph/docs/07-human-in-the-loop.md) | through a topic, outside the run |
-| Running model-written code safely | the code runs with your permissions | [production 8](production/08-sandboxes.md) | [production 8](production/08-sandboxes.md) | [production 8](production/08-sandboxes.md) |
-| Many inputs at once | one process, one question at a time | `asyncio` | [11](../langgraph/docs/11-fan-out.md) | [10](../flink-agents/docs/10-datastream-and-windows.md) |
-| Testing without a model | the `scripted` helper here, rewritten per project | [8](../pydantic-ai/docs/08-testing.md) | [14](../langgraph/docs/14-testing.md) | [13](../flink-agents/docs/13-testing.md) |
-| Seeing what happened | `print_transcript` | [production 5](production/05-observability-and-cost.md) | [13](../langgraph/docs/13-streaming.md) | [12](../flink-agents/docs/12-observability.md) |
-
-The next two chapters step back from a single run: [architectural patterns](../pydantic-ai/docs/architecture-patterns.md)
-for how an agent fits into a system, and [stateless and stateful agents](architecture.md) for
-where its state lives. That second question is what splits the three frameworks into two
-kinds.
+measure how often the answer is right ([Evaluating agents](evaluation/02-error-analysis.md)).
 
 ## Try it
 
-- Approve the rollback in `escalation.py`, then run it again with the same question: the
-  rollback runs twice. That's the problem [LangGraph lesson 9](../langgraph/docs/09-durable-side-effects.md)
-  and [Flink Agents lesson 9](../flink-agents/docs/09-durable-execution.md) solve.
-- Change `ask_the_engineer` so a rollback passes without asking when the error rate is above
-  20%. Is that rule safer than asking every time, or just faster?
-- Add `run_python` from `sandbox.py` to the harness tools, and ask the model to compute how
-  many failed requests 12% of 40,000 is. Then ask it to read `/etc/passwd` on your machine.
+- Run with `SHOW_HTTP=on` and count how the request grows from step to step.
+- Make the `error_rate` description vague ("Gets data.") and run again. Does the model still
+  call it with the right argument?
 - Change `INSTRUCTIONS` so the model must check both tools before answering. Does
   `qwen3:1.7b` follow it? Enforce it in `run_agent` instead, and compare.
-- Set `max_steps=2` and run it against the real model. Read the `StepLimit` error, and decide
-  what a caller should do with it.
+- Set `max_steps=2` and run against the real model. Read the `StepLimit` error, and decide what
+  a caller should do with it.
+
+The next chapter adds tools that act on a system, and code the model writes:
+[Controlling what an agent may do](agent-control.md).
