@@ -7,11 +7,12 @@
     uv run python -m incident_response resolutions                           the stage's output
 
 Every command is its own process: state lives in out/checkpoints.db (threads) and
-out/memory.db (past resolutions, shared by all threads).
+out/memory.db (past resolutions, shared by all threads); INCIDENT_RESPONSE_DIR moves them.
 """
 
 import argparse
 import json
+import os
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -24,8 +25,9 @@ from lessons.ops import OUT, SAMPLES, load_incidents, open_checkpointer
 
 @contextmanager
 def open_graph():
-    OUT.mkdir(exist_ok=True)
-    with open_checkpointer(OUT / "checkpoints.db") as checkpointer, SqliteStore.from_conn_string(str(OUT / "memory.db")) as store:
+    state_dir = Path(os.getenv("INCIDENT_RESPONSE_DIR", OUT))
+    state_dir.mkdir(parents=True, exist_ok=True)
+    with open_checkpointer(state_dir / "checkpoints.db") as checkpointer, SqliteStore.from_conn_string(str(state_dir / "memory.db")) as store:
         store.setup()
         yield build_graph(checkpointer, store)
 

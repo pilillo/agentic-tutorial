@@ -164,6 +164,9 @@ distributed stream-processing engine. "How does it scale" means something differ
 
 The details below reflect the state of each project in December 2026.
 
+Each row is shown working in a lesson: [What each framework provides](frameworks.md) links the
+same concept to its lesson in all three projects, and lists what the runs showed.
+
 | | PydanticAI | LangGraph | Flink Agents |
 |---|---|---|---|
 | **What it is** | Python library: one agent loop, typed in and out | Python library: agents as graphs of steps (nodes) with shared state | Apache Flink sub-project: agents as operators in a streaming job (Python and Java) |
@@ -173,7 +176,7 @@ The details below reflect the state of each project in December 2026.
 | **State and recovery** | you store the history; crash recovery via durable execution (Temporal, DBOS, Prefect, Hatchet) | built in: a checkpointer saves state after every step (e.g. Postgres, DynamoDB); resume from the last saved step | Flink's own state and checkpointing, plus an action state store so completed actions don't run again |
 | **Best at** | embedded agents, typed output, chat, workers | long, branching workflows with pauses that must resume | high-volume event streams (Kafka and the like) |
 | **You still build** | queues, persistence, per-session concurrency control | the deployment (or use the managed Agent Server), the queue, idempotent tools | idempotent tools, prompt and model versioning, the operation of a Flink cluster |
-| **Maturity** | stable, 2.x | stable, 1.2.x | pre-1.0 (0.4, October 2026); APIs documented as experimental and subject to incompatible changes |
+| **Maturity** | stable, 2.x | stable, 1.3.x | pre-1.0 (0.4, October 2026); APIs documented as experimental and subject to incompatible changes |
 
 ### PydanticAI and LangGraph: same scaling model, different defaults
 
