@@ -7,6 +7,9 @@ thread with `Command(resume=value)` makes `interrupt()` return `value`.
 Watch out: on resume, the interrupted node runs again *from its first line*. Anything
 before `interrupt()` happens twice, so keep side effects after it (or in another node).
 
+What waits for approval mustn't depend on the model's mood: a rule settles the case the facts
+already decide (the database named in the log line is down), and the model diagnoses the rest.
+
 Each command runs in its own process, to show the pause survives:
 
     uv run python -m lessons.l07_human_in_the_loop start          # plan all incidents, pause
@@ -18,12 +21,13 @@ Each command runs in its own process, to show the pause survives:
 import os
 import subprocess
 import sys
+from typing import Literal
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
 from lessons import l05_routing as routing
-from lessons.ops import OUT, Remediation, execute_action, load_incidents, open_checkpointer
+from lessons.ops import OUT, Diagnosis, Remediation, db_status, execute_action, load_incidents, open_checkpointer
 
 DB = OUT / "l07_checkpoints.db"
 CHANGES_SYSTEMS = {"rollback", "failover_db", "scale_up", "restart"}
@@ -31,6 +35,17 @@ CHANGES_SYSTEMS = {"rollback", "failover_db", "scale_up", "restart"}
 
 class State(routing.State, total=False):
     status: str
+
+
+def known_facts(state: State) -> Command[Literal["plan_failover", "diagnose"]]:
+    """Decide in code what the facts already decide; the model gets only the rest."""
+    incident = state["incident"]
+    status = db_status(incident.service)  # "postgres-primary: DOWN since ...; postgres-replica: ..."
+    host = status.split(":")[0]
+    if "DOWN" in status and host in incident.message:
+        diagnosis = Diagnosis(cause="dependency_down", summary=f"rule: {status.split(';')[0]}")
+        return Command(goto="plan_failover", update={"diagnosis": diagnosis})
+    return Command(goto="diagnose")
 
 
 def approve(state: State) -> Command:
@@ -55,11 +70,11 @@ def act(state: State, config) -> dict:
 
 def build_graph(checkpointer):
     builder = StateGraph(State)
-    for node in (routing.guard, routing.gather_context, routing.diagnose, routing.plan_rollback,
+    for node in (routing.guard, routing.gather_context, known_facts, routing.diagnose, routing.plan_rollback,
                  routing.plan_failover, routing.close, routing.escalate, approve, act):
         builder.add_node(node)
     builder.add_edge(START, "guard")
-    builder.add_edge("gather_context", "diagnose")
+    builder.add_edge("gather_context", "known_facts")  # known_facts goes on to a plan or to the model
     builder.add_conditional_edges("diagnose", routing.by_cause, ["plan_rollback", "plan_failover", "close", "escalate"])
     for node in ("plan_rollback", "plan_failover", "close", "escalate"):
         builder.add_edge(node, "approve")  # every plan goes through approval

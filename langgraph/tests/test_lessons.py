@@ -157,6 +157,16 @@ def test_interrupt_waits_then_approval_acts_once(monkeypatch) -> None:
     assert len(actions_file().read_text().splitlines()) == 1
 
 
+def test_a_database_outage_waits_for_approval_whatever_the_model_says(monkeypatch) -> None:
+    graph = approval_graph(monkeypatch, cause="unknown")  # the model can't tell
+    config = {"configurable": {"thread_id": "t"}}
+    paused = graph.invoke({"incident": incident(1)}, config)  # postgres-primary, which is DOWN
+    assert paused["__interrupt__"][0].value["proposed"]["action"] == "failover_db"
+    assert paused["__interrupt__"][0].value["diagnosis"].startswith("rule: postgres-primary: DOWN")
+    other = graph.invoke({"incident": incident(0)}, {"configurable": {"thread_id": "u"}})  # the OOM
+    assert other["status"] == "no approval needed (escalate)"  # left to the model, which said unknown
+
+
 def test_rejection_never_acts(monkeypatch) -> None:
     graph = approval_graph(monkeypatch)
     config = {"configurable": {"thread_id": "t"}}

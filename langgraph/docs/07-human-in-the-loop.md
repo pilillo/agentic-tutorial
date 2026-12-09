@@ -45,8 +45,26 @@ def act(state: State, config) -> dict:
     return {"status": state["status"] + (" (already done)" if done["repeated"] else ", executed")}
 ```
 
-The graph is lesson 5's, with every plan going through `approve`. Listing what waits for a
-human is a query on the checkpoints:
+The graph is lesson 5's, with every plan going through `approve`, and one node added before the
+model. What reaches a human mustn't depend on the model's mood. Lesson 5's model often answers
+`unknown`, which routes to escalation, and then nothing waits for approval. So a rule settles
+the case the facts already decide (the database named in the log line is down), and the model
+diagnoses the rest:
+
+<!-- excerpt: ../lessons/l07_human_in_the_loop.py#known_facts -->
+```python
+def known_facts(state: State) -> Command[Literal["plan_failover", "diagnose"]]:
+    """Decide in code what the facts already decide; the model gets only the rest."""
+    incident = state["incident"]
+    status = db_status(incident.service)  # "postgres-primary: DOWN since ...; postgres-replica: ..."
+    host = status.split(":")[0]
+    if "DOWN" in status and host in incident.message:
+        diagnosis = Diagnosis(cause="dependency_down", summary=f"rule: {status.split(';')[0]}")
+        return Command(goto="plan_failover", update={"diagnosis": diagnosis})
+    return Command(goto="diagnose")
+```
+
+Listing what waits for a human is a query on the checkpoints:
 
 <!-- excerpt: ../lessons/l07_human_in_the_loop.py#pending -->
 ```python
@@ -60,34 +78,47 @@ def pending(graph) -> None:
 
 ## Run it
 
-`uv run python -m lessons.l07_human_in_the_loop` runs each command in a new process:
+`uv run python -m lessons.l07_human_in_the_loop` runs each command in a new process. The tour
+answers the first paused thread: it edits the action to a restart and approves, then, on a fresh
+start, it rejects. With `qwen3:1.7b` on a GTX 1080:
 
 ```text
 $ start
-   [pid 45657] approve node starts
+   [pid 1585713] approve node starts
 INC-67985d22: paused, proposes rollback on orders
-INC-5bac1d21: finished: no approval needed (escalate)
+   [pid 1585713] approve node starts
+INC-5bac1d21: paused, proposes failover_db on orders
 INC-5fcf7015: finished: no approval needed (escalate)
 $ pending
 INC-67985d22: waiting in 'approve': {'action': 'rollback', 'target': 'orders', 'rationale': 'last deploy'}
+INC-5bac1d21: waiting in 'approve': {'action': 'failover_db', 'target': 'orders', 'rationale': 'primary down'}
 $ resume INC-67985d22 restart
-   [pid 45677] approve node starts
+   [pid 1586249] approve node starts
    >>> EXECUTED restart on orders (key INC-67985d22:restart)
 INC-67985d22: edited to restart, executed
 $ resume INC-67985d22 approve
 INC-67985d22: edited to restart, executed
 $ start
-   [pid 45688] approve node starts
-INC-67985d22: paused, proposes rollback on orders
-...
-$ resume INC-67985d22 reject
-   [pid 45719] approve node starts
-INC-67985d22: rejected by a human
+INC-67985d22: finished: no approval needed (escalate)
+   [pid 1586453] approve node starts
+INC-5bac1d21: paused, proposes failover_db on orders
+INC-5fcf7015: finished: no approval needed (escalate)
+$ pending
+INC-5bac1d21: waiting in 'approve': {'action': 'failover_db', 'target': 'orders', 'rationale': 'primary down'}
+$ resume INC-5bac1d21 reject
+   [pid 1586808] approve node starts
+INC-5bac1d21: rejected by a human
 ```
 
-The line "approve node starts" prints in the process that paused (45657) *and* in the one that
-resumed (45677): the node ran twice. A second answer to a thread that's already finished
-does nothing: `invoke` returns the final state again, and nothing executes.
+The line "approve node starts" prints in the process that paused (1585713) *and* in the one that
+resumed (1586249): the node ran twice. A second answer to a thread that's already finished does
+nothing: `invoke` returns the final state again, and nothing executes.
+
+The two `start`s also show why the rule is there. The postgres outage paused both times with a
+failover, decided by the rule. The OutOfMemoryError went to the model: once it proposed a
+rollback, and the second time, with the same input, it said `unknown` and escalated. In an
+earlier run on another machine, the model escalated all three incidents, and nothing paused at
+all.
 
 ## What can go wrong
 
@@ -97,6 +128,9 @@ does nothing: `invoke` returns the final state again, and nothing executes.
 - **Several `interrupt()` calls in one node** are matched to resume values by order. If the
   order changes between runs (a condition that differs), the answers go to the wrong
   question. Keep one interrupt per node.
+- **A rule that's too broad.** `known_facts` decides without the model, so it must only fire
+  on unambiguous evidence: here, the database is down *and* the log line names it. "Orders
+  has a database problem" would also catch the OutOfMemoryError, on the same service.
 - **Nobody answers.** A paused thread waits forever: there's no timeout. Something has to
   list old interrupts and escalate them. The `pending` query above is the start of that.
 
