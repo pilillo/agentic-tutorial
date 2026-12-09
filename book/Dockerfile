@@ -11,10 +11,11 @@ RUN apt-get update -qq \
 
 # TeX packages the base image lacks:
 #   fvextra (+ lineno): line wrapping in code blocks; libertinus-fonts: the body font.
+#   titlesec: chapter, section and part headings.
 # TeX Live 2026 is the current release, so tlmgr installs from the live CTAN repository.
 # Once TeX Live 2026 is frozen, pin it to the historic archive:
 #   tlmgr option repository https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2026/tlnet-final
-RUN tlmgr install fvextra lineno libertinus-fonts \
+RUN tlmgr install fvextra lineno libertinus-fonts titlesec \
  && luaotfload-tool --update
 
 # Font caches must be writable by the non-root user the build runs as.

@@ -18,3 +18,13 @@ function Code(code)
   end
   return pandoc.RawInline("latex", "\\texttt{" .. table.concat(out) .. "}")
 end
+
+
+-- Code blocks without a language (text output, transcripts) get the same shaded box as
+-- highlighted code: pandoc only shades the blocks it highlights.
+function CodeBlock(block)
+  if not FORMAT:match("latex") then return nil end
+  local lang = block.classes[1]
+  if lang and lang ~= "text" then return nil end
+  return pandoc.RawBlock("latex", "\\begin{Shaded}\n\\begin{verbatim}\n" .. block.text .. "\n\\end{verbatim}\n\\end{Shaded}")
+end

@@ -43,3 +43,67 @@
 \setlength{\headheight}{14pt}
 \renewcommand{\chaptermark}[1]{\markboth{#1}{#1}}
 \renewcommand{\sectionmark}[1]{\markright{\thesection\quad #1}}
+
+
+% ---- Look: one accent colour, sans-serif headings, a title page, shaded code -------------
+
+\usepackage{microtype}
+\definecolor{accent}{HTML}{1F5F8B}
+\definecolor{accentlight}{HTML}{E8F0F6}
+\colorlet{codebg}{accentlight!45!white}
+\AtBeginDocument{\hypersetup{linkcolor=accent, urlcolor=accent, citecolor=accent}}
+
+% Headings: the number in the accent colour, the title in the sans font.
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+  {\normalfont\sffamily}
+  {\color{accent}\fontsize{40}{40}\selectfont\bfseries\thechapter}
+  {6pt}
+  {\Huge\bfseries}
+  [\vspace{6pt}{\color{accent}\titlerule[1pt]}]
+\titleformat{name=\chapter, numberless}[display]
+  {\normalfont\sffamily}{}{0pt}{\Huge\bfseries}[\vspace{6pt}{\color{accent}\titlerule[1pt]}]
+\titlespacing*{\chapter}{0pt}{0pt}{24pt}
+\titleformat{\section}{\normalfont\sffamily\Large\bfseries}{\color{accent}\thesection}{0.75em}{}
+\titleformat{\subsection}{\normalfont\sffamily\large\bfseries}{\color{accent}\thesubsection}{0.75em}{}
+\titleformat{\subsubsection}{\normalfont\sffamily\normalsize\bfseries}{\thesubsubsection}{0.75em}{}
+\titleformat{\part}[display]
+  {\normalfont\sffamily\centering}
+  {\color{accent}\Large\bfseries\MakeUppercase{\partname}\ \thepart}
+  {14pt}
+  {\fontsize{30}{36}\selectfont\bfseries}
+  [{\color{accent}\vspace{14pt}\rule{0.3\textwidth}{1pt}}]
+
+% Title page: the title large in the sans font, the subtitle under it, the build at the foot.
+\makeatletter
+\newcommand{\subtitle}[1]{\gdef\@subtitle{#1}}
+\gdef\@subtitle{}
+\renewcommand{\maketitle}{%
+  \begin{titlepage}
+    \sffamily
+    {\color{accent}\rule{\textwidth}{4pt}}\par
+    \vspace*{0.22\textheight}
+    {\fontsize{40}{46}\selectfont\bfseries\@title\par}
+    \vspace{16pt}
+    {\Large\color{darkgray}\@subtitle\par}
+    \vspace{24pt}
+    {\color{accent}\rule{0.25\textwidth}{1.5pt}}\par
+    \vfill
+    {\small\color{gray}\@date\par}
+  \end{titlepage}}
+\makeatother
+
+% Code blocks: a light tint with an accent bar on the left. Pandoc puts highlighted code in
+% Shaded; code-blocks without a language are wrapped in Shaded by inline-code.lua.
+\renewenvironment{Shaded}
+  {\def\FrameCommand{{\color{accent}\vrule width 2pt}\fboxsep=6pt\colorbox{codebg}}%
+   \MakeFramed{\advance\hsize-\width\FrameRestore}}
+  {\endMakeFramed}
+
+% Tables in the sans font, which reads better at small sizes.
+\AtBeginEnvironment{longtable}{\sffamily}
+
+% Running heads: page number in the accent colour, a thin rule under the head.
+\fancyhead[LE,RO]{\small\sffamily\color{accent}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\headrule}{{\color{accent!40}\hrule width\headwidth height\headrulewidth\vskip-\headrulewidth}}

@@ -617,7 +617,7 @@ SHOW_HTTP=on python3 foundations/harness.py     # print each request and reply
 SCRATCHPAD=on python3 foundations/harness.py    # print the run as one ReAct string
 MAX_CONTEXT=150 python3 foundations/harness.py  # fit the context: compact old steps, keep the latest
 MODEL=scripted python3 foundations/harness.py   # offline: canned replies, shows every path
-uvx pytest foundations/                         # 19 tests, no model (3 need Docker)
+uvx pytest foundations/                         # 28 tests, no model (3 need Docker)
 ```
 
 The scripted run goes through every path: two tool calls, an answer that is not JSON and is
