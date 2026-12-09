@@ -1,13 +1,27 @@
 # Flink Agents: log incident triage
 
-> Part of the [agentic tutorial](../README.md). New to agents? Start with the
-> [PydanticAI project](../pydantic-ai/README.md). The [production guides](../docs/production-concerns.md)
-> quote this project's code: every excerpt there is copied from the files here and checked by the tests.
+> Part of the [agentic tutorial](../README.md): the first stage of its [pipeline](../docs/pipeline.md).
+> The [production guides](../docs/production-concerns.md) quote this project's code: every excerpt
+> there is copied from the files here and checked by the tests.
 
-Apache Flink Agents **0.4.0** on Flink **2.3.0**. A stream of log records, keyed by their
-`source`, goes through an agent that decides for each one whether it needs a person's attention
-(`alert`) or not (`noise`), with memory per source, a known-issue lookup tool and incidents for
-unexplained alerts. All examples run against a local Ollama model (`qwen3:1.7b`).
+Apache Flink Agents **0.4.0** on Flink **2.3.0**, in two parts, both running against a local Ollama
+model (`qwen3:1.7b`):
+
+- **[14 lessons](docs/index.md)**, one Flink Agents component each, every one a real Flink job:
+  actions and events, chat models and prompts, structured output and `await ctx.chat`, tools,
+  the prebuilt ReAct agent, CEL trigger conditions, memory, retrieval, durable execution with a
+  crash and replay, the agent inside a DataStream job, MCP, observability, testing with a
+  scripted model, and YAML vs Python vs Java. Each guide shows real output, what went wrong, and
+  how PydanticAI and LangGraph do the same.
+- **The log-triage apps** (below), the capstone: a stream of log records, keyed by their
+  `source`, goes through an agent that decides for each one whether it needs a person's attention
+  (`alert`) or not (`noise`), with memory per source, a known-issue lookup tool and incidents for
+  unexplained alerts. Its incidents are the input of the [LangGraph workflow](../langgraph/README.md).
+
+```bash
+cd python
+uv run python -m flink_lessons.l01_workflow_agent      # lessons: python -m flink_lessons.<file>
+```
 
 | Example | Definition | Entry point |
 |---|---|---|
@@ -55,7 +69,7 @@ cd python
 uv venv --python "$(pyenv root)/versions/3.11.10/bin/python"   # or any system 3.11 / 3.12
 uv sync
 export JAVA_HOME=$HOME/.sdkman/candidates/java/17.0.7-tem
-uv run pytest -q                                                  # offline: logic, actions, wiring, evals harness
+uv run pytest -q                                                  # logic, actions, wiring, evals harness, lessons (2 MiniCluster jobs)
 uv run python -m log_triage.api_app.main --input sample_records.jsonl
 uv run python -m log_triage.yaml_app.main --input sample_records.jsonl
 uv run python -m log_triage.windowed_app.main --input sample_burst.jsonl
