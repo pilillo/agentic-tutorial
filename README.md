@@ -29,7 +29,7 @@ output of a full run. Each project also runs on its own, on the
 ## Where to start
 
 - **How an agent works:** [the agent loop](docs/agent-harness.md), one step at a time with a
-  real model, in about 100 lines of plain Python; then [controlling what an agent may
+  real model, in plain Python with no framework; then [controlling what an agent may
   do](docs/agent-control.md): approval and sandboxes, and what the loop leaves out. Every
   framework here is that loop plus the missing pieces.
 - **New to agents:** the [PydanticAI lessons](pydantic-ai/docs/index.md). The core ideas (tools,
