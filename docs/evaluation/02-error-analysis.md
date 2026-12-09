@@ -445,19 +445,83 @@ instructions: id, service, status, no log line. Nothing in it says which inciden
 database one" or "the OOM incident". So the model looks, finds nothing, and says so. The fix is
 in the tool's design, not in the model's behaviour: put each incident's log line in the index.
 
-That's the loop the method sets up: each change is measured the same way, and each measurement
-points at the next change. Three attempts in, the assistant gives a fully good answer to a third
-of the questions, up from a quarter. Two things to keep in mind before trusting the gain:
-- it comes from one run per case
-- the judge is lenient on relevancy
+**Attempt 4: put the log line in the index.**
 
-The `repeat` option of `Dataset.evaluate` and a second labelled sample would make it firm.
+<!-- excerpt: ../../pydantic-ai/lessons/l19_error_analysis.py#list_incidents_with_logs -->
+```python
+def list_incidents_with_logs(ctx: RunContext[OnCallDeps], service: Service | None = None) -> str:
+    """List incidents, optionally for one service: status and the log line that opened each."""
+    # Attempt 4: the plain list (id, service, status) can't tell "the database one" from "the OOM
+    # one", so the model looked, found nothing, and said "not in the records". Log lines are
+    # untrusted text: they go in a tool result, delimited, never in the instructions.
+    rows = [f"{i.incident_id} {i.service}: {i.resolution.status if i.resolution else 'in progress'}, "
+            f"log line: <log>{i.log_line}</log>"
+            for i in ctx.deps.incidents.values() if not service or i.service == service]
+    return "\n".join(rows) or f"no incidents for {service!r}"
+```
+
+The improved agent gets this function under the same tool name, `list_incidents`, so the model
+sees no new tool, only a more useful result. The log lines are text from the monitored systems,
+so they stay in a tool result, delimited, and never go in the instructions
+([untrusted input](../production/02-untrusted-input.md)).
+
+**One run is one sample.** Before measuring attempt 4, a fair question: how much do the numbers
+move when nothing changes? Each agent ran the 24 cases three times, and the judge graded every
+run:
+
+```bash
+MODEL=ollama:qwen3:1.7b uv run python -m lessons.l19_error_analysis run baseline 3
+MODEL=ollama:qwen3:1.7b uv run python -m lessons.l19_error_analysis run improved 3
+JUDGE_MODEL=ollama:qwen3:8b uv run python -m lessons.l19_error_analysis judge baseline 3
+JUDGE_MODEL=ollama:qwen3:8b uv run python -m lessons.l19_error_analysis judge improved 3
+uv run python -m lessons.l19_error_analysis compare
+```
+
+```text
+judge: ollama:qwen3:8b, agent: baseline, 3 runs of 24 cases
+
+pass rate                    run 1     run 2     run 3      mean
+answer_relevancy               21%       25%       38%       28%
+citation_reliability           25%       29%       42%       32%
+requirement_compliance         33%       50%       42%       42%
+overall                        26%       35%       40%       34%
+all_criteria                   17%       25%       25%       22%
+
+judge: ollama:qwen3:8b, agent: improved, 3 runs of 24 cases
+
+pass rate                    run 1     run 2     run 3      mean
+answer_relevancy               62%       46%       50%       53%
+citation_reliability           67%       54%       54%       58%
+requirement_compliance         50%       50%       54%       51%
+overall                        60%       50%       53%       54%
+all_criteria                   33%       29%       29%       31%
+```
+
+Three things to read in it:
+
+- **The same agent moves up to 17 points between runs** (the baseline's relevancy: 21% to 38%).
+  Any single number above, including the "before" and "after" of attempts 1 to 3, carries that
+  much noise.
+- **The gain over the baseline is real.** Every improved run beats every baseline run overall
+  (50–60% against 26–40%). On "all criteria", the strictest number, the gap is smaller: 31%
+  against 22% on average, and the closest runs are 4 points apart.
+- **Attempt 4 did not move the score.** The improved agent averages 54% overall, what attempt 3
+  scored in its one run. Its effect shows in the traces instead. Of the seven questions attempt
+  3 answered with a blind "not in the records", the improved agent said so in 2 or 3 per run,
+  and two of those (q16, q19) are questions the records only partly answer. No answer at all
+  dropped to 5 runs in 24, against 11 to 15 for the baseline. The fix worked on the failure it
+  targeted; other failures now limit the score, and the next round of reading would show which.
+
+So the loop continues: read the new traces, update the taxonomy, pick the next change, measure
+it with repeats. After four attempts, the assistant gives a fully good answer to about a third
+of the questions, up from about a fifth. That is still not an assistant to trust alone, and the
+method says so with numbers instead of impressions.
 
 ## Limits
 
-- **24 cases, one run each.** The model varies from run to run: the database question was
-  answered right in one run of lesson 18 and wrong in another. Repeat each case a few times
-  (`Dataset.evaluate(repeat=...)`) before trusting a difference of a few points.
+- **24 cases, three runs.** Step 8 shows the same agent moving up to 17 points between runs.
+  Three runs separate a 20-point gain from noise, not a 5-point one: for small changes, use
+  more cases and more runs.
 - **One labeller.** The criteria are one person's reading. A second labeller would test them.
 - **The judge was tuned on its test.** Hold out labelled cases, as above.
 - **The context window.** Ollama gives `qwen3:1.7b` a 4,096-token context by default, and drops
@@ -478,8 +542,8 @@ does.
 
 ## Try it
 
-- Put each incident's log line in `list_incidents_text` (lesson 17), the bottleneck that attempt 3
-  found. Run `run improved` and `judge improved`: does "not in the records" go away?
+- Read the improved agent's traces: copy `out/l19_runs_improved_0.jsonl` to `out/l19_runs.jsonl`,
+  run `review`, and label them. Which failure mode limits the score now?
 - Add five questions to the dataset that you think the assistant will get wrong. Run, read,
   label. Do new failure modes appear?
 - Remove `JUDGE_CONTEXT` and run `judge` again: does the judge still fall for the injected
