@@ -4,6 +4,7 @@ book/chapters/introduction.md
 book/chapters/part-how-agents-work.md
 docs/agent-harness.md
 docs/agent-control.md
+docs/multi-agent.md
 pydantic-ai/docs/architecture-patterns.md
 docs/architecture.md
 
@@ -98,8 +99,10 @@ pydantic-ai/docs/cheatsheet.md
 source: foundations/harness.py
 source: foundations/test_harness.py
 source: foundations/escalation.py
+source: foundations/multi_agent.py
 source: foundations/sandbox.py
 source: foundations/test_escalation.py
+source: foundations/test_multi_agent.py
 
 ## PydanticAI: lesson source
 source: pydantic-ai/lessons/common.py

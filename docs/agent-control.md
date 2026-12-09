@@ -189,7 +189,8 @@ table.
 | Testing without a model | the `scripted` helper here, rewritten per project | [8](../pydantic-ai/docs/08-testing.md) | [14](../langgraph/docs/14-testing.md) | [13](../flink-agents/docs/13-testing.md) |
 | Seeing what happened | `print_transcript` | [production 5](production/05-observability-and-cost.md) | [13](../langgraph/docs/13-streaming.md) | [12](../flink-agents/docs/12-observability.md) |
 
-The next two chapters step back from a single run: [architectural patterns](../pydantic-ai/docs/architecture-patterns.md)
+The next chapter connects several agents: [multi-agent patterns](multi-agent.md). The two after
+it step back from a single run: [architectural patterns](../pydantic-ai/docs/architecture-patterns.md)
 for how an agent fits into a system, and [stateless and stateful agents](architecture.md) for
 where its state lives. That second question is what splits the three frameworks into two
 kinds.

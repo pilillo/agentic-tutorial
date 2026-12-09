@@ -93,8 +93,8 @@ def request_body(messages: list[Message], schemas: list[dict] = TOOL_SCHEMAS) ->
     """Everything the model gets in one step: the whole conversation, plus every tool's schema.
     The record keeps more per message (the reasoning, the tool's name) than the API accepts."""
     api_messages = [{k: m[k] for k in API_FIELDS[m["role"]] if k in m} for m in messages]
-    return {"model": MODEL, "messages": api_messages, "tools": schemas, "temperature": 0,
-            "reasoning_effort": "medium" if THINK else "none"}
+    return {"model": MODEL, "messages": api_messages, **({"tools": schemas} if schemas else {}),
+            "temperature": 0, "reasoning_effort": "medium" if THINK else "none"}
 
 
 def chat_completion(messages: list[Message], schemas: list[dict] = TOOL_SCHEMAS) -> Message:
@@ -230,7 +230,8 @@ def run_tool(name: str, arguments: dict | str, tools: dict = TOOLS, approve: App
 
 def run_agent(question: str, model: Model = chat_completion, max_steps: int = 8, tools: dict = TOOLS,
               approve: Approve | None = None, instructions: str = INSTRUCTIONS,
-              context: Callable[[list[Message]], list[Message]] = lambda m: m) -> tuple[dict, list[Message]]:
+              context: Callable[[list[Message]], list[Message]] = lambda m: m,
+              check: Callable[[str], dict] = validate, require_tool: bool = True) -> tuple[dict, list[Message]]:
     messages: list[Message] = [{"role": "system", "content": instructions}, {"role": "user", "content": question}]
     for _ in range(max_steps):  # the budget: at most max_steps model calls
         reply = model(context(messages))  # the full record stays here; the model sees what context() keeps
@@ -243,9 +244,9 @@ def run_agent(question: str, model: Model = chat_completion, max_steps: int = 8,
                 messages.append({"role": "tool", "tool_call_id": c.get("id", ""), "name": name, "content": result})
             continue
         try:  # no tool calls: this is meant to be the answer
-            if not any(m["role"] == "tool" for m in messages):
+            if require_tool and not any(m["role"] == "tool" for m in messages):
                 raise ValueError("you answered without checking the service; call the tools first")
-            return validate(reply.get("content", "")), messages
+            return check(reply.get("content") or ""), messages
         except ValueError as e:
             messages.append({"role": "user", "content": f"Invalid answer: {e}. Reply with only the JSON object."})
     raise StepLimit(f"no valid answer after {max_steps} model calls")

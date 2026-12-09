@@ -30,8 +30,9 @@ output of a full run. Each project also runs on its own, on the
 
 - **How an agent works:** [the agent loop](docs/agent-harness.md), one step at a time with a
   real model, in plain Python with no framework; then [controlling what an agent may
-  do](docs/agent-control.md): approval and sandboxes, and what the loop leaves out. Every
-  framework here is that loop plus the missing pieces.
+  do](docs/agent-control.md): approval and sandboxes; [several agents](docs/multi-agent.md): the
+  multi-agent patterns on the same loop. Every framework here is that loop plus the missing
+  pieces.
 - **New to agents:** the [PydanticAI lessons](pydantic-ai/docs/index.md). The core ideas (tools,
   structured output, memory, guardrails, evals) without any infrastructure.
 - **Comparing frameworks:** [What each framework provides](docs/frameworks.md). The same concept
@@ -97,8 +98,10 @@ langgraph/       project 2: uv (Python ≥ 3.11); lessons/, incident_response/, 
 flink-agents/    project 3: python/ (uv, Python < 3.13, needs a JDK), java/ (Maven, JDK 17), deploy/k8s/ (kind), docs/
 pipeline/        samples/ (the files the stages exchange, from real runs), run_local.sh
 foundations/     harness.py: an agent loop without a framework (standard library only); escalation.py:
-                 a person approves actions; sandbox.py: model-written code in a locked-down container
-docs/            agent-harness.md, agent-control.md, frameworks.md, architecture.md, pipeline.md, production-concerns.md,
+                 a person approves actions; sandbox.py: model-written code in a locked-down container;
+                 multi_agent.py: agent as a tool, handoff, parallel, evaluator-optimizer
+docs/            agent-harness.md, agent-control.md, multi-agent.md, frameworks.md, architecture.md,
+                 pipeline.md, production-concerns.md,
                  production/ (8 pages), evaluation/ (observability, error analysis, related work)
 book/            build.sh, contents.txt, chapters/: the docs as one PDF book
 .claude/skills/  flink-agents-dev: Claude Code skill for writing Flink Agents code
