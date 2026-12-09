@@ -26,6 +26,7 @@ from flink_agents.api.runner_context import RunnerContext
 from flink_agents.integrations.embedding_models.local.ollama_embedding_model import OllamaEmbeddingModelConnection
 
 from flink_lessons.common import PROJECT, chat_setup, model_name, records, run
+from log_triage.config import setting
 
 CHROMA_DIR = str(PROJECT / "out" / "l08_chroma")
 EMBED_MODEL = "nomic-embed-text"
@@ -40,7 +41,7 @@ RUNBOOKS = {
 
 def load_runbooks() -> None:
     shutil.rmtree(CHROMA_DIR, ignore_errors=True)
-    embedder = OllamaEmbeddingModelConnection()
+    embedder = OllamaEmbeddingModelConnection(base_url=setting("OLLAMA_BASE_URL"))
     collection = chromadb.PersistentClient(path=CHROMA_DIR).get_or_create_collection("runbooks")
     collection.upsert(
         ids=list(RUNBOOKS),
@@ -98,7 +99,7 @@ class RunbookAgent(Agent):
 
 def add_embedding_connection(agents_env) -> None:
     agents_env.add_resource(
-        "ollama_embeddings", ResourceType.EMBEDDING_MODEL_CONNECTION, ResourceDescriptor(clazz=ResourceName.EmbeddingModel.OLLAMA_CONNECTION)
+        "ollama_embeddings", ResourceType.EMBEDDING_MODEL_CONNECTION, ResourceDescriptor(clazz=ResourceName.EmbeddingModel.OLLAMA_CONNECTION, base_url=setting("OLLAMA_BASE_URL")),
     )
 
 

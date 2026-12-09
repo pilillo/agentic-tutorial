@@ -26,7 +26,7 @@ because the agent's Python runs inside the Flink JVM, not in the driver's proces
 ```python
 def load_runbooks() -> None:
     shutil.rmtree(CHROMA_DIR, ignore_errors=True)
-    embedder = OllamaEmbeddingModelConnection()
+    embedder = OllamaEmbeddingModelConnection(base_url=setting("OLLAMA_BASE_URL"))
     collection = chromadb.PersistentClient(path=CHROMA_DIR).get_or_create_collection("runbooks")
     collection.upsert(
         ids=list(RUNBOOKS),
