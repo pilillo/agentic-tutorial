@@ -16,7 +16,7 @@ def test_tool_results_go_back_to_the_model():
     result, messages = run_agent("checkout?", scripted(SCRIPT))
     assert result == {"cause": "v2.4.1 lowered the payment timeout to 3s", "action": "rollback"}
     tools = [m for m in messages if m["role"] == "tool"]
-    assert [t["tool_name"] for t in tools] == ["error_rate", "recent_deploys"]
+    assert [t["name"] for t in tools] == ["error_rate", "recent_deploys"]
     assert tools[0]["content"].startswith("12.0%")
 
 
@@ -29,7 +29,7 @@ def test_an_invalid_answer_is_sent_back_with_the_reason():
 def test_a_failing_tool_becomes_a_message_not_a_crash():
     model = scripted([call("error_rate", {"service": "payments"}), answer('{"cause": "unknown", "action": "escalate"}')])
     result, messages = run_agent("payments?", model)
-    assert messages[3] == {"role": "tool", "tool_name": "error_rate", "content": "error: unknown tool or service 'payments'"}
+    assert messages[3]["content"] == "error: unknown tool or service 'payments'"
     assert result["action"] == "escalate"
 
 
@@ -93,3 +93,12 @@ def test_the_models_own_claims_never_become_notes():
 def test_a_sliding_window_drops_old_steps_without_notes():
     view = fit_context(full_run(), max_tokens=10, keep_steps=1, compact=False)
     assert [m["role"] for m in view] == ["system", "user", "assistant", "user"]
+
+
+def test_the_request_carries_only_what_the_api_accepts():
+    from harness import request_body
+    record = [{"role": "system", "content": "s"}, {"role": "user", "content": "q"},
+              {"role": "assistant", "content": "", "reasoning": "hmm", "tool_calls": []},
+              {"role": "tool", "tool_call_id": "call_1", "name": "error_rate", "content": "12%"}]
+    sent = request_body(record)["messages"]
+    assert "reasoning" not in sent[2] and "name" not in sent[3] and sent[3]["tool_call_id"] == "call_1"

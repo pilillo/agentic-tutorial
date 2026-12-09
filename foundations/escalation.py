@@ -55,7 +55,7 @@ SCRIPT = [
 
 def main() -> None:
     offline = harness.MODEL == "scripted"
-    model = scripted(SCRIPT) if offline else (lambda messages: harness.ollama(messages, SCHEMAS))
+    model = scripted(SCRIPT) if offline else (lambda messages: harness.chat_completion(messages, SCHEMAS))
     approve = scripted_answers((False, "peak hour, page the checkout team first")) if offline else ask_the_engineer
     question = "Checkout has been failing since about 14:00. Fix it."
     answer, messages = run_agent(question, model, tools=TOOLS, approve=approve, instructions=INSTRUCTIONS)

@@ -43,8 +43,26 @@ if approve is not None:
 return tools[name](**args)
 ```
 
-A run with `qwen3:1.7b` and `THINK=on`, where the engineer answered "n" and gave a reason.
-The `approve` prompt comes first because the transcript is printed after the run:
+The offline run (`MODEL=scripted`) shows the whole path: the model reads the deploys, asks for
+a rollback, the person says no, and the model answers without the action:
+
+```text
+user      Checkout has been failing since about 14:00. Fix it.
+model     calls recent_deploys({"service": "checkout"})
+  tool    recent_deploys -> v2.4.1 at 14:02: payment client timeout lowered from 30s to 3s
+model     calls rollback({"service": "checkout"})
+  tool    rollback -> not done: the on-call engineer said no (peak hour, page the checkout team first). Don't retry it.
+model     {"cause": "v2.4.1 lowered the payment timeout to 3s", "action": "rollback"}
+
+answer: {'cause': 'v2.4.1 lowered the payment timeout to 3s', 'action': 'rollback'}
+rolled back: nothing
+```
+
+**What the real model did.** Whether `qwen3:1.7b` asks for the rollback at all has changed from
+version to version of this harness. An earlier version talked to Ollama through its native API,
+with thinking on. There, the model asked for a rollback before checking a single tool, and the
+engineer said no. (The approval prompt is printed first because the transcript is printed after
+the run.)
 
 ```text
   approve rollback({'service': 'checkout'})? [y/N] n
@@ -55,19 +73,26 @@ model     calls rollback({'service': 'checkout'})
   tool    rollback -> not done: the on-call engineer said no (peak hour, page the checkout team first). Don't retry it.
   thinks  [...] the engineer is advising to wait and prioritize the c[...]
 model     {"cause": "On-call engineer advised to prioritize checkout team's attention over retrying rollback due to peak hour.", "action": "escalate"}
-
-answer: {'cause': "On-call engineer advised to prioritize checkout team's attention over retrying rollback due to peak hour.", 'action': 'escalate'}
-rolled back: nothing
 ```
 
-Three things to read in it:
+The check worked: nothing was rolled back, and the model used the "no". It didn't retry, and it
+escalated, quoting the reason.
 
-- **The check worked.** The model asked for a rollback without checking a single tool first,
-  which is exactly why a person approves it. Nothing was rolled back.
-- **The model used the "no".** It did not retry, and it escalated, quoting the reason.
-- **Without thinking, this model never asked for the rollback at all.** In two runs without
-  `THINK=on`, it read the deploys and answered `scale_up`. Whether a tool gets called is up to
-  the model; whether it runs is up to the harness.
+With the current harness, which uses the Chat Completions API, the same model at temperature 0
+never asks for the rollback, with reasoning on or off. It reads the deploys, finds the cause, and
+*recommends* the rollback in its answer:
+
+```text
+user      Checkout has been failing since about 14:00. Fix it.
+model     calls recent_deploys({"service":"checkout"})
+  tool    recent_deploys -> v2.4.1 at 14:02: payment client timeout lowered from 30s to 3s
+model     {"cause": "Recent deploy v2.4.1 introduced payment client timeout reduction from 30s to 3s, potentially causing failures", "action": "rollback"}
+```
+
+Same model, same prompt, same tools: a small change in how the request is sent decided whether
+the model tried to act, and whether it checked anything first. That is the case for approval in
+the harness. **Whether a tool gets called is up to the model; whether it runs is up to the
+harness.**
 
 What decides "needs a person" is code, not the model: a set of tool names here, a rule on the
 arguments in a real system (a rollback in staging passes, in production it asks). The
