@@ -51,6 +51,10 @@ explains it: the concept, the key code, real output, what goes wrong, and exerci
 17. [The on-call assistant](17-oncall.md): the last stage of the repository's
     [pipeline](../../docs/pipeline.md), answering questions about incidents that Flink Agents
     opened and LangGraph resolved
+18. [Observing an agent](../../docs/evaluation/01-observability.md): every run as an OpenTelemetry
+    trace, with tool calls, retries, reasoning, tokens and cost
+19. [From failures to pass rates](../../docs/evaluation/02-error-analysis.md): a dataset, error
+    analysis, a failure taxonomy, PASS/FAIL criteria, an LLM judge checked against human labels
 
 - [Architectural patterns for agents](architecture-patterns.md): how agents are triggered (chat,
   embedded, voice, queues, events, schedules, workflows), how they're combined, and how they scale

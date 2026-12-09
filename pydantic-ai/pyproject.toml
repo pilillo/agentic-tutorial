@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Add your description here"
 requires-python = ">=3.13"
 dependencies = [
+    "opentelemetry-sdk>=1.30",
     "pydantic-ai-slim[anthropic,openai]>=2.79.0",
     "pydantic-evals>=2.79.0",
     "python-dotenv>=1.2.4",

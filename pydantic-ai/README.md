@@ -5,7 +5,8 @@ A hands-on tour of [PydanticAI](https://ai.pydantic.dev) built around one exampl
 what production agents need: extraction, routing, guardrails, tool permissions,
 short- and long-term memory, retrieval and evals. Lesson 17 leaves the bookshop: it's the
 on-call assistant at the end of this repository's [pipeline](../docs/pipeline.md), after
-[Flink Agents](../flink-agents/README.md) and [LangGraph](../langgraph/README.md). Each lesson is
+[Flink Agents](../flink-agents/README.md) and [LangGraph](../langgraph/README.md). Lessons 18
+and 19 trace and evaluate it. Each lesson is
 a single runnable file.
 
 **📖 Start here: [5-minute quick start](docs/00-quickstart.md)**, then follow the
@@ -80,6 +81,8 @@ Lessons 14–15 embed text with your local `nomic-embed-text` (override with `EM
 | # | File | Concept | Key API |
 |---|------|---------|---------|
 | 17 | [l17_oncall.py](lessons/l17_oncall.py) | The on-call assistant: the last stage of the [pipeline](../docs/pipeline.md), answering from the incidents Flink Agents opened and LangGraph resolved, with every cited id checked | tools + dynamic instructions, output validator, `message_history` |
+| 18 | [l18_traces.py](lessons/l18_traces.py) | [Observing an agent](../docs/evaluation/01-observability.md): OpenTelemetry spans to a file, read back as runs with tool calls, retries, tokens and cost | `Agent.instrument_all`, `InstrumentationSettings`, `genai-prices` |
+| 19 | [l19_error_analysis.py](lessons/l19_error_analysis.py) | [From failures to pass rates](../docs/evaluation/02-error-analysis.md): dataset, error analysis, failure taxonomy, PASS/FAIL criteria, a judge checked against human labels | `pydantic_evals` `Dataset`, `LLMJudge` |
 
 [tests/test_advanced.py](tests/test_advanced.py) proves the safeguards hold even when the
 scripted "LLM" misbehaves: invented titles, made-up citations, a failing judge, prompt leaks,
