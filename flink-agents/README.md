@@ -107,8 +107,20 @@ deploy/k8s/down.sh
   It uses uv's managed Python build (the base image has no 3.11), which works with Pemja on Linux.
 - [java.Dockerfile](deploy/k8s/docker/java.Dockerfile): Maven build + `flink-agents-dist` and the
   Kafka connector in `lib/` + the application JAR in `usrlib/`.
-- Ollama runs in the cluster on CPU. Expect minutes, not seconds, per record on a laptop-sized
-  node: the model competes with Flink and Kafka for the same CPUs.
+- **Use the host's Ollama on a laptop.** The in-cluster Ollama shares the kind node's CPUs with
+  Flink and Kafka; in testing it stalled (calls timed out, the runner hung in "Stopping..."). Pods
+  reach the host through Docker Desktop:
+  `OLLAMA_BASE_URL=http://host.docker.internal:11434 deploy/k8s/deploy.sh python-api`. With it,
+  model calls took about 3 seconds.
+- `produce.sh --consume` waits for messages. A consumer with a short `--timeout-ms` can exit
+  before it has fetched anything and print nothing; `kafka-get-offsets.sh` shows how many records
+  a topic really holds.
+
+Verified on kind (Kubernetes 1.34, Flink operator 1.16.1, Strimzi 1.3.1): all three apps triage
+the sample records into `triage-results`; model failures end in `triage-dead-letter` after their
+retries; redeployments that re-read the topic produce no duplicate incidents (also across the
+Python and Java apps); and an upgrade under `upgradeMode: savepoint` takes a savepoint and
+resumes from it without reprocessing.
 
 ## Gotchas found while building this
 
