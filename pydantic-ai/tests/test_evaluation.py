@@ -95,3 +95,14 @@ def test_a_text_answer_citing_an_unknown_incident_is_sent_back() -> None:
     with l19.improved_agent.override(model=FunctionModel(lambda messages, info: next(replies))):
         result = asyncio.run(l19.improved_agent.run("What about INC-0badc0de?", deps=DEPS))
     assert result.output.records_cover_it is False  # allowed: it says the records don't have it
+
+
+def test_the_improved_list_shows_each_log_line_delimited() -> None:
+    from pydantic_ai import RunContext
+    from pydantic_ai.models.test import TestModel
+    from pydantic_ai.usage import RunUsage
+
+    ctx = RunContext(deps=DEPS, model=TestModel(), usage=RunUsage())
+    text = l19.list_incidents_with_logs(ctx, "orders")
+    assert "<log>ERROR connection refused to postgres-primary:5432" in text
+    assert "INC-5fcf7015" not in text  # payments-api, filtered out

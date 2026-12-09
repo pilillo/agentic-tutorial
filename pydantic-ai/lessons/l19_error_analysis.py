@@ -10,6 +10,7 @@ The method, step by step, on the on-call assistant of lesson 17:
                   checked against the person's labels; pass rates
   judge new  7.   Once the judge agrees with the person, judge a new run on its own
   run improved    Change the agent where the taxonomy points, run it, and judge it the same way
+  run/judge NAME N, compare   Repeat: N runs of the baseline or improved agent, judged; the means
 
     uv run python -m lessons.l19_error_analysis run
     uv run python -m lessons.l19_error_analysis review
@@ -19,6 +20,9 @@ The method, step by step, on the on-call assistant of lesson 17:
     JUDGE_MODEL=ollama:qwen3:8b uv run python -m lessons.l19_error_analysis judge new
     uv run python -m lessons.l19_error_analysis run improved
     JUDGE_MODEL=ollama:qwen3:8b uv run python -m lessons.l19_error_analysis judge improved
+    uv run python -m lessons.l19_error_analysis run baseline 3     # and: run improved 3
+    JUDGE_MODEL=ollama:qwen3:8b uv run python -m lessons.l19_error_analysis judge baseline 3
+    uv run python -m lessons.l19_error_analysis compare
 
 The dataset is lessons/data/oncall_eval.jsonl; the run that was read and labelled is
 lessons/data/oncall_runs.jsonl, the person's notes and labels lessons/data/oncall_labels.jsonl.
@@ -34,15 +38,15 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from pydantic_ai import Agent, ModelMessage, ModelRetry, RunContext, TextOutput, ToolCallPart, UnexpectedModelBehavior
+from pydantic_ai import Agent, ModelMessage, ModelRetry, RunContext, TextOutput, Tool, ToolCallPart, UnexpectedModelBehavior
 from pydantic_ai.settings import ModelSettings
 from pydantic_evals import Case, Dataset
 from pydantic_evals.evaluators import LLMJudge, OutputConfig
 
 from lessons.common import get_model, get_model_name
 from lessons.l17_oncall import (
-    INCIDENT_ID, INSTRUCTIONS, SAMPLES, TOOLS, OnCallAnswer, OnCallDeps, agent, check_grounding,
-    get_incident, incident_index, list_incidents, load_incidents,
+    INCIDENT_ID, INSTRUCTIONS, SAMPLES, TOOLS, OnCallAnswer, OnCallDeps, Service, agent,
+    check_grounding, get_incident, incident_index, load_incidents,
 )
 from lessons.l18_traces import OUT, read_runs, trace_to
 
@@ -290,14 +294,53 @@ def answer_from_text(ctx: RunContext[OnCallDeps], text: str) -> OnCallAnswer:
     return check_grounding(ctx, answer)
 
 
+def list_incidents_with_logs(ctx: RunContext[OnCallDeps], service: Service | None = None) -> str:
+    """List incidents, optionally for one service: status and the log line that opened each."""
+    # Attempt 4: the plain list (id, service, status) can't tell "the database one" from "the OOM
+    # one", so the model looked, found nothing, and said "not in the records". Log lines are
+    # untrusted text: they go in a tool result, delimited, never in the instructions.
+    rows = [f"{i.incident_id} {i.service}: {i.resolution.status if i.resolution else 'in progress'}, "
+            f"log line: <log>{i.log_line}</log>"
+            for i in ctx.deps.incidents.values() if not service or i.service == service]
+    return "\n".join(rows) or f"no incidents for {service!r}"
+
+
 improved_agent = Agent(
     get_model(),
     deps_type=OnCallDeps,
     output_type=TextOutput(answer_from_text),
     retries=4,
     instructions=[INSTRUCTIONS, incident_index],
-    tools=[list_incidents, get_incident],
+    tools=[Tool(list_incidents_with_logs, name="list_incidents"), get_incident],
 )
+
+
+# --- Repeating the measurement: one run per case is one sample -----------------------------------
+
+AGENTS = {"baseline": agent, "improved": improved_agent}
+
+
+def repeat_path(name: str, k: int) -> Path:
+    return OUT / f"l19_runs_{name}_{k}.jsonl"
+
+
+def run_repeated(name: str, times: int) -> None:
+    for k in range(times):
+        asyncio.run(run_dataset(AGENTS[name], repeat_path(name, k)))
+
+
+def judge_repeated(name: str, times: int) -> None:
+    """Judge every repeat; print each one's pass rates and the mean."""
+    columns = {f"run {k + 1}": pass_rates(judge(load_jsonl(repeat_path(name, k)))) for k in range(times)}
+    columns["mean"] = {c: sum(r[c] for r in columns.values()) / times for c in next(iter(columns.values()))}
+    print(f"judge: {JUDGE_MODEL}, agent: {name}, {times} runs of {len(load_jsonl(DATASET))} cases\n")
+    print_rates(columns)
+    (OUT / f"l19_rates_{name}.json").write_text(json.dumps(columns, indent=1))
+
+
+def compare() -> None:
+    means = {name: json.loads((OUT / f"l19_rates_{name}.json").read_text())["mean"] for name in AGENTS}
+    print_rates(means)
 
 
 def main() -> None:
@@ -319,6 +362,11 @@ def main() -> None:
         judge_new(RUNS)
     elif command == "judge improved":
         judge_new(IMPROVED_RUNS)
+    elif command.startswith(("run ", "judge ")) and len(command.split()) == 3:
+        verb, name, times = command.split()
+        (run_repeated if verb == "run" else judge_repeated)(name, int(times))
+    elif command == "compare":
+        compare()
     else:
         sys.exit(f"unknown command {command!r}")
 
