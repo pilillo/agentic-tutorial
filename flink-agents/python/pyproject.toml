@@ -2,7 +2,7 @@
 name = "log-triage-playground"
 version = "0.1.0"
 description = "Flink Agents 0.4.0 playground: log incident triage via the YAML API and the direct Python API"
-requires-python = ">=3.10,<3.13"  # flink-agents 0.4.0 requires <3.13
+requires-python = ">=3.11,<3.13"  # flink-agents 0.4.0 requires <3.13; pydantic-evals >=3.11
 dependencies = [
     "flink-agents==0.4.0",
     "apache-flink==2.3.0",
@@ -10,6 +10,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "pydantic-evals>=2.79.0",
     "pytest",
 ]
 

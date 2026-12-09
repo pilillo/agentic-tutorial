@@ -1,0 +1,96 @@
+{"source": "search", "ts": "2026-12-08T09:00:00+00:00", "message": "INFO query served in 61ms"}
+{"source": "payments-api", "ts": "2026-12-08T09:00:00+00:00", "message": "INFO payment 5000 captured"}
+{"source": "orders", "ts": "2026-12-08T09:00:00+00:00", "message": "INFO order 7000 exported"}
+{"source": "search", "ts": "2026-12-08T09:00:04+00:00", "message": "INFO query served in 39ms"}
+{"source": "orders", "ts": "2026-12-08T09:00:06+00:00", "message": "INFO order 7006 exported"}
+{"source": "search", "ts": "2026-12-08T09:00:08+00:00", "message": "INFO query served in 70ms"}
+{"source": "payments-api", "ts": "2026-12-08T09:00:09+00:00", "message": "INFO payment 5009 captured"}
+{"source": "search", "ts": "2026-12-08T09:00:12+00:00", "message": "INFO query served in 26ms"}
+{"source": "orders", "ts": "2026-12-08T09:00:12+00:00", "message": "INFO order 7012 exported"}
+{"source": "search", "ts": "2026-12-08T09:00:16+00:00", "message": "INFO query served in 29ms"}
+{"source": "payments-api", "ts": "2026-12-08T09:00:18+00:00", "message": "INFO payment 5018 captured"}
+{"source": "orders", "ts": "2026-12-08T09:00:18+00:00", "message": "INFO order 7018 exported"}
+{"source": "search", "ts": "2026-12-08T09:00:20+00:00", "message": "INFO query served in 88ms"}
+{"source": "search", "ts": "2026-12-08T09:00:24+00:00", "message": "INFO query served in 32ms"}
+{"source": "orders", "ts": "2026-12-08T09:00:24+00:00", "message": "INFO order 7024 exported"}
+{"source": "payments-api", "ts": "2026-12-08T09:00:27+00:00", "message": "INFO payment 5027 captured"}
+{"source": "search", "ts": "2026-12-08T09:00:28+00:00", "message": "INFO query served in 66ms"}
+{"source": "orders", "ts": "2026-12-08T09:00:30+00:00", "message": "INFO order 7030 exported"}
+{"source": "search", "ts": "2026-12-08T09:00:32+00:00", "message": "INFO query served in 27ms"}
+{"source": "search", "ts": "2026-12-08T09:00:36+00:00", "message": "INFO query served in 84ms"}
+{"source": "payments-api", "ts": "2026-12-08T09:00:36+00:00", "message": "INFO payment 5036 captured"}
+{"source": "orders", "ts": "2026-12-08T09:00:36+00:00", "message": "INFO order 7036 exported"}
+{"source": "search", "ts": "2026-12-08T09:00:40+00:00", "message": "INFO query served in 47ms"}
+{"source": "orders", "ts": "2026-12-08T09:00:42+00:00", "message": "INFO order 7042 exported"}
+{"source": "search", "ts": "2026-12-08T09:00:44+00:00", "message": "INFO query served in 24ms"}
+{"source": "payments-api", "ts": "2026-12-08T09:00:45+00:00", "message": "INFO payment 5045 captured"}
+{"source": "search", "ts": "2026-12-08T09:00:48+00:00", "message": "INFO query served in 31ms"}
+{"source": "orders", "ts": "2026-12-08T09:00:48+00:00", "message": "INFO order 7048 exported"}
+{"source": "search", "ts": "2026-12-08T09:00:52+00:00", "message": "INFO query served in 75ms"}
+{"source": "payments-api", "ts": "2026-12-08T09:00:54+00:00", "message": "INFO payment 5054 captured"}
+{"source": "orders", "ts": "2026-12-08T09:00:54+00:00", "message": "INFO order 7054 exported"}
+{"source": "search", "ts": "2026-12-08T09:00:56+00:00", "message": "INFO query served in 73ms"}
+{"source": "search", "ts": "2026-12-08T09:01:00+00:00", "message": "INFO query served in 28ms"}
+{"source": "orders", "ts": "2026-12-08T09:01:00+00:00", "message": "ERROR connection refused to postgres-primary:5432 (attempt 1)"}
+{"source": "payments-api", "ts": "2026-12-08T09:01:03+00:00", "message": "INFO payment 5063 captured"}
+{"source": "search", "ts": "2026-12-08T09:01:04+00:00", "message": "INFO query served in 50ms"}
+{"source": "orders", "ts": "2026-12-08T09:01:06+00:00", "message": "ERROR connection refused to postgres-primary:5432 (attempt 1)"}
+{"source": "search", "ts": "2026-12-08T09:01:08+00:00", "message": "INFO query served in 31ms"}
+{"source": "search", "ts": "2026-12-08T09:01:12+00:00", "message": "INFO query served in 90ms"}
+{"source": "payments-api", "ts": "2026-12-08T09:01:12+00:00", "message": "INFO payment 5072 captured"}
+{"source": "orders", "ts": "2026-12-08T09:01:12+00:00", "message": "ERROR connection refused to postgres-primary:5432 (attempt 1)"}
+{"source": "search", "ts": "2026-12-08T09:01:16+00:00", "message": "INFO query served in 74ms"}
+{"source": "orders", "ts": "2026-12-08T09:01:18+00:00", "message": "ERROR connection refused to postgres-primary:5432 (attempt 1)"}
+{"source": "search", "ts": "2026-12-08T09:01:20+00:00", "message": "INFO query served in 27ms"}
+{"source": "payments-api", "ts": "2026-12-08T09:01:21+00:00", "message": "INFO payment 5081 captured"}
+{"source": "search", "ts": "2026-12-08T09:01:24+00:00", "message": "INFO query served in 35ms"}
+{"source": "orders", "ts": "2026-12-08T09:01:24+00:00", "message": "ERROR connection refused to postgres-primary:5432 (attempt 1)"}
+{"source": "search", "ts": "2026-12-08T09:01:28+00:00", "message": "INFO query served in 48ms"}
+{"source": "payments-api", "ts": "2026-12-08T09:01:30+00:00", "message": "INFO payment 5090 captured"}
+{"source": "orders", "ts": "2026-12-08T09:01:30+00:00", "message": "ERROR connection refused to postgres-primary:5432 (attempt 1)"}
+{"source": "search", "ts": "2026-12-08T09:01:32+00:00", "message": "INFO query served in 27ms"}
+{"source": "payments-api", "ts": "2026-12-08T09:01:35+00:00", "message": "ERROR card declined: psp gateway timeout after 30s"}
+{"source": "search", "ts": "2026-12-08T09:01:36+00:00", "message": "INFO query served in 70ms"}
+{"source": "orders", "ts": "2026-12-08T09:01:36+00:00", "message": "ERROR connection refused to postgres-primary:5432 (attempt 1)"}
+{"source": "payments-api", "ts": "2026-12-08T09:01:39+00:00", "message": "INFO payment 5099 captured"}
+{"source": "search", "ts": "2026-12-08T09:01:40+00:00", "message": "INFO query served in 26ms"}
+{"source": "orders", "ts": "2026-12-08T09:01:42+00:00", "message": "ERROR connection refused to postgres-primary:5432 (attempt 1)"}
+{"source": "search", "ts": "2026-12-08T09:01:44+00:00", "message": "INFO query served in 48ms"}
+{"source": "search", "ts": "2026-12-08T09:01:48+00:00", "message": "INFO query served in 25ms"}
+{"source": "payments-api", "ts": "2026-12-08T09:01:48+00:00", "message": "INFO payment 5108 captured"}
+{"source": "orders", "ts": "2026-12-08T09:01:48+00:00", "message": "ERROR connection refused to postgres-primary:5432 (attempt 1)"}
+{"source": "search", "ts": "2026-12-08T09:01:52+00:00", "message": "INFO query served in 37ms"}
+{"source": "orders", "ts": "2026-12-08T09:01:54+00:00", "message": "ERROR connection refused to postgres-primary:5432 (attempt 1)"}
+{"source": "search", "ts": "2026-12-08T09:01:56+00:00", "message": "INFO query served in 57ms"}
+{"source": "payments-api", "ts": "2026-12-08T09:01:57+00:00", "message": "INFO payment 5117 captured"}
+{"source": "search", "ts": "2026-12-08T09:02:00+00:00", "message": "INFO query served in 73ms"}
+{"source": "orders", "ts": "2026-12-08T09:02:00+00:00", "message": "INFO order 7120 exported"}
+{"source": "search", "ts": "2026-12-08T09:02:04+00:00", "message": "INFO query served in 38ms"}
+{"source": "payments-api", "ts": "2026-12-08T09:02:06+00:00", "message": "INFO payment 5126 captured"}
+{"source": "orders", "ts": "2026-12-08T09:02:06+00:00", "message": "INFO order 7126 exported"}
+{"source": "search", "ts": "2026-12-08T09:02:08+00:00", "message": "INFO query served in 89ms"}
+{"source": "search", "ts": "2026-12-08T09:02:12+00:00", "message": "INFO query served in 35ms"}
+{"source": "orders", "ts": "2026-12-08T09:02:12+00:00", "message": "INFO order 7132 exported"}
+{"source": "payments-api", "ts": "2026-12-08T09:02:15+00:00", "message": "INFO payment 5135 captured"}
+{"source": "search", "ts": "2026-12-08T09:02:16+00:00", "message": "INFO query served in 59ms"}
+{"source": "orders", "ts": "2026-12-08T09:02:18+00:00", "message": "INFO order 7138 exported"}
+{"source": "search", "ts": "2026-12-08T09:02:20+00:00", "message": "INFO query served in 43ms"}
+{"source": "search", "ts": "2026-12-08T09:02:24+00:00", "message": "INFO query served in 33ms"}
+{"source": "payments-api", "ts": "2026-12-08T09:02:24+00:00", "message": "INFO payment 5144 captured"}
+{"source": "orders", "ts": "2026-12-08T09:02:24+00:00", "message": "INFO order 7144 exported"}
+{"source": "search", "ts": "2026-12-08T09:02:28+00:00", "message": "INFO query served in 44ms"}
+{"source": "orders", "ts": "2026-12-08T09:02:30+00:00", "message": "INFO order 7150 exported"}
+{"source": "search", "ts": "2026-12-08T09:02:32+00:00", "message": "INFO query served in 67ms"}
+{"source": "payments-api", "ts": "2026-12-08T09:02:33+00:00", "message": "INFO payment 5153 captured"}
+{"source": "search", "ts": "2026-12-08T09:02:36+00:00", "message": "INFO query served in 32ms"}
+{"source": "orders", "ts": "2026-12-08T09:02:36+00:00", "message": "INFO order 7156 exported"}
+{"source": "search", "ts": "2026-12-08T09:02:40+00:00", "message": "INFO query served in 90ms"}
+{"source": "payments-api", "ts": "2026-12-08T09:02:42+00:00", "message": "INFO payment 5162 captured"}
+{"source": "orders", "ts": "2026-12-08T09:02:42+00:00", "message": "INFO order 7162 exported"}
+{"source": "search", "ts": "2026-12-08T09:02:44+00:00", "message": "INFO query served in 28ms"}
+{"source": "search", "ts": "2026-12-08T09:02:48+00:00", "message": "INFO query served in 27ms"}
+{"source": "orders", "ts": "2026-12-08T09:02:48+00:00", "message": "INFO order 7168 exported"}
+{"source": "payments-api", "ts": "2026-12-08T09:02:51+00:00", "message": "INFO payment 5171 captured"}
+{"source": "search", "ts": "2026-12-08T09:02:52+00:00", "message": "INFO query served in 46ms"}
+{"source": "orders", "ts": "2026-12-08T09:02:54+00:00", "message": "INFO order 7174 exported"}
+{"source": "search", "ts": "2026-12-08T09:02:56+00:00", "message": "INFO query served in 83ms"}
