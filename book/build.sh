@@ -74,8 +74,12 @@ LOG=book/build/agentic-tutorial.log
 missing=$(grep -c 'Missing character' "$LOG" || true)
 undefined=$(grep -cE 'Reference .* undefined|There were undefined references' "$LOG" || true)
 pages=$(grep -oE 'Output written on .* \(([0-9]+) pages' "$LOG" | grep -oE '[0-9]+ pages' || true)
-echo "   book/out/agentic-tutorial.pdf: ${pages:-? pages}, $missing missing glyphs, $undefined undefined references"
-if [[ -n "$CHECK" && ( "$missing" != 0 || "$undefined" != 0 ) ]]; then
+# A link to a relative path resolves next to the PDF file, where nothing is: prepare.py should
+# have turned every one into an internal link or plain text.
+relative=$(grep -oE '\\href\{[^}]*\}' book/build/agentic-tutorial.tex | grep -cvE '\{(https?|mailto):' || true)
+echo "   book/out/agentic-tutorial.pdf: ${pages:-? pages}, $missing missing glyphs, $undefined undefined references, $relative relative links"
+if [[ -n "$CHECK" && ( "$missing" != 0 || "$undefined" != 0 || "$relative" != 0 ) ]]; then
   grep -E 'Missing character|Reference .* undefined' "$LOG" | sort | uniq -c | head -20 >&2
+  grep -oE '\\href\{[^}]*\}' book/build/agentic-tutorial.tex | grep -vE '\{(https?|mailto):' | sort | uniq -c | head -20 >&2
   exit 1
 fi

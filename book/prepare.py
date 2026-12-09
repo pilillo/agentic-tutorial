@@ -32,6 +32,9 @@ DIAGRAMS = BUILD / "diagrams"
 FENCE = re.compile(r"^(\s*)(`{3,}|~{3,})(.*)$")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 LINK = re.compile(r"(?<!!)\[((?:[^\[\]]|\[[^\]]*\])*)\]\(([^)\s]+)\)")
+# A link (its text may contain inline code), or inline code outside a link: group 2 is set only
+# for a link.
+LINK_OR_CODE = re.compile(r"(?<!!)\[((?:`[^`]*`|[^\[\]`]|\[[^\]]*\])*)\]\(([^)\s]+)\)|`[^`]*`")
 LANGUAGES = {".py": "python", ".java": "java", ".yaml": "yaml", ".yml": "yaml", ".sh": "bash", ".json": "json"}
 REPLACEMENTS = {"📖": "(read)"}
 
@@ -121,16 +124,17 @@ class Book:
             return f"[{text}](#src-{path_id(repo_path)})"
         if not (ROOT / repo_path).exists():
             self.problems.append(f"{page}: link to {target} -> {repo_path} does not exist")
-        if repo_path.endswith(".md") and repo_path != "README.md":
+        if repo_path.endswith(".md") and repo_path != "README.md" and "/data/" not in repo_path:  # data: printed as a path
             self.problems.append(f"{page}: links to {repo_path}, which the book leaves out")
         name = posixpath.basename(repo_path.rstrip("/"))
         return text if name and name in text else f"{text} (`{repo_path}`)"
 
     def rewrite_links(self, page: str, line: str) -> str:
-        parts = re.split(r"(`[^`]*`)", line)  # leave inline code alone
-        for i in range(0, len(parts), 2):
-            parts[i] = LINK.sub(lambda m: self.link(page, m.group(1), m.group(2)), parts[i])
-        return "".join(parts)
+        """Rewrite links, and leave inline code alone. Whole links are matched first, so a link
+        whose text is code ([`lessons/l03_tools.py`](...)) is rewritten too."""
+        def one(m: re.Match) -> str:
+            return self.link(page, m.group(1), m.group(2)) if m.group(2) else m.group(0)
+        return LINK_OR_CODE.sub(one, line)
 
     # ---- pages -------------------------------------------------------------------------
     def page(self, page: str, demote: int) -> str:
