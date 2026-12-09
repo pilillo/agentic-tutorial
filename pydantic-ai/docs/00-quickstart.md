@@ -97,7 +97,8 @@ Measurements are in [lesson 3](03-tools.md#what-can-go-wrong). Two tips:
 
 - Models that can't call tools can often still return structured data. Wrap the type:
   `output_type=NativeOutput(Book)` (import it from `pydantic_ai`). Ollama then constrains the
-  output to your schema.
+  output to your schema. That also rules out tool calls in the same run, so use it for agents
+  without tools ([lesson 17](17-oncall.md) shows what happens otherwise).
 - Qwen3 "thinks" before answering. To turn that off with Ollama, pass
   `model_settings={"openai_reasoning_effort": "none"}`: much faster, but worse at tasks that
   need several tool calls. (The generic `thinking=False` setting is ignored by Ollama in PydanticAI 2.79.)

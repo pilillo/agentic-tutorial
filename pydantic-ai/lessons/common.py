@@ -55,8 +55,10 @@ def structured(output_type):
     """Wrap an output type so it also works on small local models.
 
     By default PydanticAI asks for structured output through a tool call, which
-    small Ollama models can't do reliably. NativeOutput uses Ollama's own
-    constrained JSON generation instead, which even a 1.5B model gets right.
+    small Ollama models often get wrong. NativeOutput uses Ollama's own
+    constrained JSON generation instead, which even a 1.5B model gets right,
+    but it forbids tool calls in the same run: use it only for agents without
+    tools (lesson 17 explains, lesson 19 measures the alternatives).
     """
     return NativeOutput(output_type) if get_model_name().startswith("ollama:") else output_type
 

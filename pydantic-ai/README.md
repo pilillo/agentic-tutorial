@@ -40,15 +40,26 @@ export THINKING=off                     # optional: much faster, worse at multi-
 uv run python -m lessons.l09_extraction
 ```
 
-Small local models can't reliably call tools, but they can produce structured output.
-For Ollama models the lessons automatically use `NativeOutput` (Ollama's constrained JSON
-generation) instead of a tool call (see `structured()` in [lessons/common.py](lessons/common.py)).
+How well small local models handle tools and structured answers depends on the model, and on
+whether a run needs both:
+
+- **Calling tools:** `qwen2.5-coder:1.5b` writes the call as text instead of making it;
+  `qwen3:1.7b` makes real tool calls.
+- **A structured answer alone** (no tools in the run) is reliable even at 1.5B with Ollama's
+  constrained JSON generation, `NativeOutput`. Lessons that only need a structured answer use it
+  automatically on Ollama (`structured()` in [lessons/common.py](lessons/common.py)).
+- **Tools and a structured answer in the same run** is the hard case. Constrained JSON forbids
+  tool calls ([lesson 17](docs/17-oncall.md)). Asking for the answer as a tool call (PydanticAI's
+  default) failed on `qwen3:1.7b` for 11 of 24 questions in
+  [lesson 19](../docs/evaluation/02-error-analysis.md). What worked best there was letting the
+  model answer in plain text and deriving the structure in code.
 Lessons 14–15 embed text with your local `nomic-embed-text` (override with `EMBED_MODEL`).
 
 | Lessons | Needs tool calling? | qwen2.5-coder:1.5b | qwen3:1.7b / API model |
 |---|---|---|---|
-| 1, 2, 6, 9, 10, 11, 13, 14, 15, 16 | no | runs; quality varies (see lesson 16) | ✓ |
-| 3, 4, 5, 7, 12 | yes | ✗ writes the tool call as text | ✓ (see [lesson 3](docs/03-tools.md#what-can-go-wrong) for measurements) |
+| 1, 2, 5, 6, 9, 10, 11, 13, 14, 15, 16 | no | runs; quality varies (see lesson 16) | ✓ |
+| 3, 4, 7, 12 | yes | ✗ writes the tool call as text | ✓ (see [lesson 3](docs/03-tools.md#what-can-go-wrong) for measurements) |
+| 17, 18, 19 | yes, and a structured answer | ✗ | runs, unreliably: measured in [lesson 19](../docs/evaluation/02-error-analysis.md) |
 
 ## The lessons
 
