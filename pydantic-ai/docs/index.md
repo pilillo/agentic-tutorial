@@ -48,6 +48,10 @@ explains it: the concept, the key code, real output, what goes wrong, and exerci
 
 **Putting agents into a system**
 
+17. [The on-call assistant](17-oncall.md): the last stage of the repository's
+    [pipeline](../../docs/pipeline.md), answering questions about incidents that Flink Agents
+    opened and LangGraph resolved
+
 - [Architectural patterns for agents](architecture-patterns.md): how agents are triggered (chat,
   embedded, voice, queues, events, schedules, workflows), how they're combined, and how they scale
 

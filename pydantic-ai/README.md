@@ -3,7 +3,10 @@
 A hands-on tour of [PydanticAI](https://ai.pydantic.dev) built around one example, a
 **bookshop assistant**. Lessons 1–8 cover the foundations. Lessons 9–16 cover
 what production agents need: extraction, routing, guardrails, tool permissions,
-short- and long-term memory, retrieval and evals. Each lesson is a single runnable file.
+short- and long-term memory, retrieval and evals. Lesson 17 leaves the bookshop: it's the
+on-call assistant at the end of this repository's [pipeline](../docs/pipeline.md), after
+[Flink Agents](../flink-agents/README.md) and [LangGraph](../langgraph/README.md). Each lesson is
+a single runnable file.
 
 **📖 Start here: [5-minute quick start](docs/00-quickstart.md)**, then follow the
 [step-by-step guides](docs/index.md) (one page per lesson: concept, code walkthrough, real
@@ -71,6 +74,12 @@ Lessons 14–15 embed text with your local `nomic-embed-text` (override with `EM
 | 14 | [l14_long_term_memory.py](lessons/l14_long_term_memory.py) | Remember users across sessions: extract facts, remove duplicates, recall, forget. Protected against poisoning | dynamic `instructions`, SQLite vector store |
 | 15 | [l15_rag.py](lessons/l15_rag.py) | Answer from documents with checked citations, and a safe fallback | `Embedder`, output validator as a grounding guardrail |
 | 16 | [l16_evals.py](lessons/l16_evals.py) | Score the router and guardrail on datasets; compare models | `pydantic_evals.Dataset`, `EqualsExpected` |
+
+### Putting it together
+
+| # | File | Concept | Key API |
+|---|------|---------|---------|
+| 17 | [l17_oncall.py](lessons/l17_oncall.py) | The on-call assistant: the last stage of the [pipeline](../docs/pipeline.md), answering from the incidents Flink Agents opened and LangGraph resolved, with every cited id checked | tools + dynamic instructions, output validator, `message_history` |
 
 [tests/test_advanced.py](tests/test_advanced.py) proves the safeguards hold even when the
 scripted "LLM" misbehaves: invented titles, made-up citations, a failing judge, prompt leaks,
