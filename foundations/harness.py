@@ -1,6 +1,7 @@
 """An agent harness from scratch: the loop every agent framework wraps.
 
     python3 foundations/harness.py                  # local Ollama, qwen3:1.7b
+    THINK=on python3 foundations/harness.py         # and print the model's reasoning at each step
     MODEL=scripted python3 foundations/harness.py   # offline, canned model replies
 
 Standard library only. The model is an on-call assistant: it checks a service with two
@@ -16,6 +17,7 @@ from typing import Callable
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 MODEL = os.getenv("MODEL", "qwen3:1.7b")
+THINK = os.getenv("THINK") == "on"  # let the model reason before each step, and print it
 
 Message = dict
 Model = Callable[[list[Message]], Message]
@@ -74,9 +76,9 @@ def validate(content: str) -> dict:
 # ---- the model: one HTTP call per turn -----------------------------------------------------
 
 
-def ollama(messages: list[Message]) -> Message:
-    body = {"model": MODEL, "messages": messages, "tools": TOOL_SCHEMAS, "stream": False,
-            "think": False, "options": {"temperature": 0}}
+def ollama(messages: list[Message], schemas: list[dict] = TOOL_SCHEMAS) -> Message:
+    body = {"model": MODEL, "messages": messages, "tools": schemas, "stream": False,
+            "think": THINK, "options": {"temperature": 0}}
     request = urllib.request.Request(f"{OLLAMA_URL}/api/chat", json.dumps(body).encode(),
                                      {"Content-Type": "application/json"})
     with urllib.request.urlopen(request, timeout=300) as response:
@@ -107,19 +109,27 @@ class StepLimit(RuntimeError):
     pass
 
 
-def run_tool(name: str, arguments: dict | str) -> str:
+Approve = Callable[[str, dict], tuple[bool, str]]  # (tool, arguments) -> (allowed, why)
+
+
+def run_tool(name: str, arguments: dict | str, tools: dict = TOOLS, approve: Approve | None = None) -> str:
     """Run one tool call. A failure becomes text for the model, not an exception."""
     try:
         args = json.loads(arguments) if isinstance(arguments, str) else arguments
-        return TOOLS[name](**args)
+        if approve is not None:  # a person decides before the tool runs (see escalation.py)
+            allowed, why = approve(name, args)
+            if not allowed:
+                return f"not done: the on-call engineer said no ({why}). Don't retry it."
+        return tools[name](**args)
     except KeyError as e:
         return f"error: unknown tool or service {e}"
     except Exception as e:  # the model may pass wrong arguments: tell it, let it retry
         return f"error: {type(e).__name__}: {e}"
 
 
-def run_agent(question: str, model: Model = ollama, max_steps: int = 8) -> tuple[dict, list[Message]]:
-    messages: list[Message] = [{"role": "system", "content": INSTRUCTIONS}, {"role": "user", "content": question}]
+def run_agent(question: str, model: Model = ollama, max_steps: int = 8, tools: dict = TOOLS,
+              approve: Approve | None = None, instructions: str = INSTRUCTIONS) -> tuple[dict, list[Message]]:
+    messages: list[Message] = [{"role": "system", "content": instructions}, {"role": "user", "content": question}]
     for _ in range(max_steps):
         reply = model(messages)
         messages.append(reply)
@@ -127,7 +137,7 @@ def run_agent(question: str, model: Model = ollama, max_steps: int = 8) -> tuple
         if calls:  # the model wants data: run every tool, append the results, ask again
             for c in calls:
                 name, arguments = c["function"]["name"], c["function"]["arguments"]
-                messages.append({"role": "tool", "tool_name": name, "content": run_tool(name, arguments)})
+                messages.append({"role": "tool", "tool_name": name, "content": run_tool(name, arguments, tools, approve)})
             continue
         try:  # no tool calls: this is meant to be the answer
             if not any(m["role"] == "tool" for m in messages):
@@ -145,9 +155,13 @@ def print_transcript(messages: list[Message]) -> None:
         elif m["role"] == "tool":
             print(f"  tool    {m['tool_name']} -> {m['content']}")
         elif m.get("tool_calls"):
+            if m.get("thinking"):
+                print(f"  thinks  {' '.join(m['thinking'].split())}")
             for c in m["tool_calls"]:
                 print(f"model     calls {c['function']['name']}({c['function']['arguments']})")
         else:
+            if m.get("thinking"):
+                print(f"  thinks  {' '.join(m['thinking'].split())}")
             print(f"model     {m['content'].strip()}")
 
 

@@ -19,6 +19,7 @@ details against **2.79**. Both APIs move quickly, so check them against your ver
 | 5 | [Observability and cost](production/05-observability-and-cost.md) | Watch the pipeline, the agent's behaviour and its cost. Flink Agents reports tokens per model; add counters for labels and dead letters, but never put keys in metric names. Budget per key, with a rule-based fallback. |
 | 6 | [Evaluating agents nobody talks to](production/06-evals.md) | A stream agent's mistakes are silent. Keep decisions in plain functions, evaluate them on real cases with the metric that matters (recall on alerts), shadow new versions on live traffic, review a sample daily, and join verdicts with later outcomes. |
 | 7 | [Sharing tools between agents](production/07-shared-tools.md) | Put shared tools behind MCP servers, split read and write tools by server, give stream callers their own limits and short timeouts, make failed lookups explicit, and move lookups every run needs into the stream. |
+| 8 | [Sandboxes for agents](production/08-sandboxes.md) | Model-written code never runs in the agent's process. Take away the network, the filesystem, credentials and unbounded resources; a fresh sandbox per call; stronger than a container (gVisor, microVM, hosted) for code from strangers. The sandbox sits behind a tool, so it works the same in every framework. |
 
 ## Every code example runs
 

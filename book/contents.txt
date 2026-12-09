@@ -82,6 +82,7 @@ docs/production/04-time.md
 docs/production/05-observability-and-cost.md
 docs/production/06-evals.md
 docs/production/07-shared-tools.md
+docs/production/08-sandboxes.md
 
 # Evaluating agents
 book/chapters/part-evaluating.md
@@ -95,6 +96,9 @@ pydantic-ai/docs/cheatsheet.md
 ## The agent harness: source
 source: foundations/harness.py
 source: foundations/test_harness.py
+source: foundations/escalation.py
+source: foundations/sandbox.py
+source: foundations/test_escalation.py
 
 ## PydanticAI: lesson source
 source: pydantic-ai/lessons/common.py

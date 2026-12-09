@@ -95,7 +95,8 @@ pydantic-ai/     project 1: uv (Python ≥ 3.13); lessons/, docs/, tests/
 langgraph/       project 2: uv (Python ≥ 3.11); lessons/, incident_response/, docs/, tests/
 flink-agents/    project 3: python/ (uv, Python < 3.13, needs a JDK), java/ (Maven, JDK 17), deploy/k8s/ (kind), docs/
 pipeline/        samples/ (the files the stages exchange, from real runs), run_local.sh
-foundations/     harness.py: an agent loop without a framework (standard library only), and its tests
+foundations/     harness.py: an agent loop without a framework (standard library only); escalation.py:
+                 a person approves actions; sandbox.py: model-written code in a locked-down container
 docs/            agent-harness.md, frameworks.md, architecture.md, pipeline.md, production-concerns.md,
                  production/ (7 pages), evaluation/ (observability, error analysis, related work)
 book/            build.sh, contents.txt, chapters/: the docs as one PDF book
