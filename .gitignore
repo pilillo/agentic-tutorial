@@ -9,3 +9,7 @@ __pycache__/
 *.iml
 target/
 pipeline/out/
+
+# The book (book/build.sh)
+book/build/
+book/out/

@@ -1,0 +1,166 @@
+book/chapters/introduction.md
+
+# How agents work
+book/chapters/part-how-agents-work.md
+docs/agent-harness.md
+pydantic-ai/docs/architecture-patterns.md
+docs/architecture.md
+
+# Getting started
+book/chapters/part-getting-started.md
+pydantic-ai/README.md
+pydantic-ai/docs/00-quickstart.md
+langgraph/README.md
+flink-agents/README.md
+
+# PydanticAI
+pydantic-ai/docs/index.md
+pydantic-ai/docs/01-hello-agent.md
+pydantic-ai/docs/02-structured-output.md
+pydantic-ai/docs/03-tools.md
+pydantic-ai/docs/04-dependencies.md
+pydantic-ai/docs/05-retries-and-validation.md
+pydantic-ai/docs/06-chat-and-streaming.md
+pydantic-ai/docs/07-multi-agent.md
+pydantic-ai/docs/08-testing.md
+pydantic-ai/docs/09-extraction.md
+pydantic-ai/docs/10-routing.md
+pydantic-ai/docs/11-guardrails.md
+pydantic-ai/docs/12-tool-permissions.md
+pydantic-ai/docs/13-short-term-memory.md
+pydantic-ai/docs/14-long-term-memory.md
+pydantic-ai/docs/15-rag.md
+pydantic-ai/docs/16-evals.md
+pydantic-ai/docs/17-oncall.md
+
+# LangGraph
+langgraph/docs/index.md
+langgraph/docs/01-graph-basics.md
+langgraph/docs/02-state-and-reducers.md
+langgraph/docs/03-llm-structured.md
+langgraph/docs/04-tools.md
+langgraph/docs/05-routing.md
+langgraph/docs/06-checkpointers.md
+langgraph/docs/07-human-in-the-loop.md
+langgraph/docs/08-time-travel.md
+langgraph/docs/09-durable-side-effects.md
+langgraph/docs/10-long-term-memory.md
+langgraph/docs/11-fan-out.md
+langgraph/docs/12-subgraphs-and-supervisor.md
+langgraph/docs/13-streaming.md
+langgraph/docs/14-testing.md
+langgraph/docs/15-incident-response.md
+
+# Flink Agents
+flink-agents/docs/index.md
+flink-agents/docs/01-workflow-agent.md
+flink-agents/docs/02-chat-models-and-prompts.md
+flink-agents/docs/03-structured-output.md
+flink-agents/docs/04-tools.md
+flink-agents/docs/05-react-agent.md
+flink-agents/docs/06-events-and-branching.md
+flink-agents/docs/07-memory.md
+flink-agents/docs/08-retrieval.md
+flink-agents/docs/09-durable-execution.md
+flink-agents/docs/10-datastream-and-windows.md
+flink-agents/docs/11-mcp.md
+flink-agents/docs/12-observability.md
+flink-agents/docs/13-testing.md
+flink-agents/docs/14-yaml-python-java.md
+
+# Comparing the frameworks
+book/chapters/part-comparing.md
+docs/frameworks.md
+docs/pipeline.md
+
+# Running agents in production
+docs/production-concerns.md
+docs/production/01-change-and-replay.md
+docs/production/02-untrusted-input.md
+docs/production/03-failures-and-backpressure.md
+docs/production/04-time.md
+docs/production/05-observability-and-cost.md
+docs/production/06-evals.md
+docs/production/07-shared-tools.md
+
+# Evaluating agents
+book/chapters/part-evaluating.md
+docs/evaluation/01-observability.md
+docs/evaluation/02-error-analysis.md
+docs/evaluation/03-related-work.md
+
+## PydanticAI cheat sheet
+pydantic-ai/docs/cheatsheet.md
+
+## The agent harness: source
+source: foundations/harness.py
+source: foundations/test_harness.py
+
+## PydanticAI: lesson source
+source: pydantic-ai/lessons/common.py
+source: pydantic-ai/lessons/l01_hello_agent.py
+source: pydantic-ai/lessons/l02_structured_output.py
+source: pydantic-ai/lessons/l03_tools.py
+source: pydantic-ai/lessons/l04_dependencies.py
+source: pydantic-ai/lessons/l05_retries_and_validation.py
+source: pydantic-ai/lessons/l06_chat_and_streaming.py
+source: pydantic-ai/lessons/l07_multi_agent.py
+source: pydantic-ai/tests/conftest.py
+source: pydantic-ai/tests/test_agents.py
+source: pydantic-ai/tests/test_advanced.py
+source: pydantic-ai/lessons/l09_extraction.py
+source: pydantic-ai/lessons/l10_routing.py
+source: pydantic-ai/lessons/l11_guardrails.py
+source: pydantic-ai/lessons/l12_tool_permissions.py
+source: pydantic-ai/lessons/l13_short_term_memory.py
+source: pydantic-ai/lessons/l14_long_term_memory.py
+source: pydantic-ai/lessons/vectors.py
+source: pydantic-ai/lessons/l15_rag.py
+source: pydantic-ai/lessons/l16_evals.py
+source: pydantic-ai/lessons/l17_oncall.py
+source: pydantic-ai/tests/test_oncall.py
+source: pydantic-ai/lessons/l18_traces.py
+source: pydantic-ai/lessons/l19_error_analysis.py
+source: pydantic-ai/tests/test_evaluation.py
+source: pydantic-ai/lessons/production.py
+
+## LangGraph: lesson source
+source: langgraph/lessons/common.py
+source: langgraph/lessons/ops.py
+source: langgraph/lessons/l01_graph_basics.py
+source: langgraph/lessons/l02_state_and_reducers.py
+source: langgraph/lessons/l03_llm_structured.py
+source: langgraph/lessons/l04_tools.py
+source: langgraph/lessons/l05_routing.py
+source: langgraph/lessons/l06_checkpointers.py
+source: langgraph/lessons/l07_human_in_the_loop.py
+source: langgraph/lessons/l08_time_travel.py
+source: langgraph/lessons/l09_durable_side_effects.py
+source: langgraph/lessons/l10_long_term_memory.py
+source: langgraph/lessons/l11_fan_out.py
+source: langgraph/lessons/l12_subgraphs_and_supervisor.py
+source: langgraph/lessons/l13_streaming.py
+source: langgraph/tests/conftest.py
+source: langgraph/tests/test_lessons.py
+source: langgraph/incident_response/graph.py
+source: langgraph/incident_response/__main__.py
+source: langgraph/tests/test_incident_response.py
+
+## Flink Agents: lesson source
+source: flink-agents/python/src/flink_lessons/common.py
+source: flink-agents/python/src/flink_lessons/l01_workflow_agent.py
+source: flink-agents/python/src/flink_lessons/l02_chat_models_and_prompts.py
+source: flink-agents/python/src/flink_lessons/l03_structured_output.py
+source: flink-agents/python/src/flink_lessons/l04_tools.py
+source: flink-agents/python/src/flink_lessons/l05_react_agent.py
+source: flink-agents/python/src/flink_lessons/l06_events_and_branching.py
+source: flink-agents/python/src/flink_lessons/l07_memory.py
+source: flink-agents/python/src/flink_lessons/l08_retrieval.py
+source: flink-agents/python/src/flink_lessons/l09_durable_execution.py
+source: flink-agents/python/src/flink_lessons/l10_datastream.py
+source: flink-agents/python/src/flink_lessons/ops_mcp_server.py
+source: flink-agents/python/src/flink_lessons/l11_mcp.py
+source: flink-agents/python/src/flink_lessons/l12_observability.py
+source: flink-agents/python/src/flink_lessons/testing.py
+source: flink-agents/python/src/flink_lessons/l13_testing.py
+source: flink-agents/python/tests/test_lessons.py

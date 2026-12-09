@@ -1,0 +1,33 @@
+# pandoc settings for the book: book/build/book.md -> book/build/agentic-tutorial.tex
+# The title and subtitle are here; build.sh adds the date and the commit.
+from: gfm+attributes+raw_attribute-tex_math_dollars
+to: latex
+standalone: true
+input-files:
+  - book/build/book.md
+output-file: book/build/agentic-tutorial.tex
+include-in-header:
+  - book/preamble.tex
+filters:
+  - book/tables.lua
+  - book/inline-code.lua
+top-level-division: chapter
+number-sections: true
+table-of-contents: true
+toc-depth: 1
+syntax-highlighting: tango
+columns: 100
+resource-path: ["."]
+metadata:
+  title: "Building agents"
+  subtitle: "PydanticAI, LangGraph and Flink Agents, from a first agent to a production pipeline"
+variables:
+  documentclass: book
+  classoption: [openany]
+  papersize: a4
+  fontsize: 11pt
+  geometry: [top=2.5cm, bottom=2.5cm, inner=2.5cm, outer=2.2cm]
+  colorlinks: true
+  linkcolor: "Blue"
+  urlcolor: "Blue"
+  toccolor: "Black"

@@ -1,0 +1,38 @@
+# Build the book (book/build.sh) on every push that changes a page, a lesson or the build,
+# and keep the PDF as an artifact of the run (Actions tab > the run > Artifacts).
+name: book
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "book/**"
+      - "docs/**"
+      - "*/docs/**"
+      - "*/README.md"
+      - "foundations/**"
+      - "pydantic-ai/lessons/**"
+      - "pydantic-ai/tests/**"
+      - "langgraph/lessons/**"
+      - "langgraph/incident_response/**"
+      - "langgraph/tests/**"
+      - "flink-agents/python/src/flink_lessons/**"
+      - "flink-agents/python/tests/**"
+      - ".github/workflows/book.yml"
+  workflow_dispatch:
+
+jobs:
+  pdf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      # Same command as on a laptop: the toolchain is pinned in book/Dockerfile.
+      - run: book/build.sh --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agentic-tutorial-book
+          path: |
+            book/out/agentic-tutorial.pdf
+            book/build/agentic-tutorial.tex
+          retention-days: 30

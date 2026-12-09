@@ -28,6 +28,9 @@ output of a full run. Each project also runs on its own, on the
 
 ## Where to start
 
+- **How an agent works:** [the harness](docs/agent-harness.md), an agent loop in about 100
+  lines of plain Python, run against a real model, and what it leaves out. Every framework
+  here is that loop plus the missing pieces.
 - **New to agents:** the [PydanticAI lessons](pydantic-ai/docs/index.md). The core ideas (tools,
   structured output, memory, guardrails, evals) without any infrastructure.
 - **Comparing frameworks:** [What each framework provides](docs/frameworks.md). The same concept
@@ -36,6 +39,25 @@ output of a full run. Each project also runs on its own, on the
   Workflows and Temporal fit.
 - **Then the other two tracks,** lesson by lesson. Every lesson page ends with "In the other
   frameworks".
+- **Evaluating agents:** [observing an agent](docs/evaluation/01-observability.md) with
+  OpenTelemetry traces, then [from failures to pass rates](docs/evaluation/02-error-analysis.md):
+  error analysis, a failure taxonomy, PASS/FAIL criteria and an LLM judge checked against human
+  labels. [Related work](docs/evaluation/03-related-work.md) maps the tools and research.
+
+## The book
+
+All of the above also reads as one book, built as Markdown → LaTeX → PDF:
+
+```bash
+book/build.sh            # needs only Docker; writes book/out/agentic-tutorial.pdf
+book/build.sh --check    # also fails on broken links, missing glyphs, undefined references
+```
+
+The pages stay the only source. [`book/contents.txt`](book/contents.txt) is the reading order,
+one page per line; [`book/chapters/`](book/chapters/) holds the introduction and the short
+openings of the parts. The toolchain is pinned in [`book/Dockerfile`](book/Dockerfile) (pandoc
+3.14, TeX Live 2026, LuaLaTeX) and mermaid-cli 12.0.1 for the diagrams, so the build is the same
+on any machine. The intermediate LaTeX is kept in `book/build/agentic-tutorial.tex`.
 
 ## Stateless vs stateful agents
 
@@ -73,7 +95,10 @@ pydantic-ai/     project 1: uv (Python ≥ 3.13); lessons/, docs/, tests/
 langgraph/       project 2: uv (Python ≥ 3.11); lessons/, incident_response/, docs/, tests/
 flink-agents/    project 3: python/ (uv, Python < 3.13, needs a JDK), java/ (Maven, JDK 17), deploy/k8s/ (kind), docs/
 pipeline/        samples/ (the files the stages exchange, from real runs), run_local.sh
-docs/            frameworks.md, architecture.md, pipeline.md, production-concerns.md + production/ (7 pages)
+foundations/     harness.py: an agent loop without a framework (standard library only), and its tests
+docs/            agent-harness.md, frameworks.md, architecture.md, pipeline.md, production-concerns.md,
+                 production/ (7 pages), evaluation/ (observability, error analysis, related work)
+book/            build.sh, contents.txt, chapters/: the docs as one PDF book
 .claude/skills/  flink-agents-dev: Claude Code skill for writing Flink Agents code
 ```
 
