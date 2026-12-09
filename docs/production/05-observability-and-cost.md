@@ -37,19 +37,16 @@ and are what this page covers.
 These are reported through Flink's metric system, so they reach whatever reporter the cluster
 uses (Prometheus, JMX, …).
 
-**Add yourself**, through `ctx.action_metric_group` in your actions:
+**Add yourself**, through `ctx.action_metric_group` in your actions. The example counts
+`deadLetters`, `parseFailures` and `label_alert` / `label_noise` (a fixed, small set of names)
+with one helper:
 
+<!-- excerpt: ../../flink-agents/python/src/log_triage/actions.py#_count -->
 ```python
-def count(ctx, name: str, n: int = 1) -> None:
+def _count(ctx: RunnerContext, name: str) -> None:
     group = ctx.action_metric_group
     if group is not None:  # None when not running on Flink
-        group.get_counter(name).inc(n)
-
-
-# in emit_triage_result
-count(ctx, "deadLetters")             # dead-lettered runs
-count(ctx, "parseFailures")           # answers that didn't validate
-count(ctx, f"label_{verdict.label}")  # label distribution: a fixed, small set of names
+        group.get_counter(name).inc()
 ```
 
 ### PydanticAI
@@ -131,29 +128,32 @@ Rate limits protect the provider; budgets protect you. A stuck upstream system t
 same error 10,000 times should not cost 10,000 model calls.
 
 **Per key, in the stream.** Keep a small budget counter in short-term memory and fall back to
-rules when it's spent:
+rules when it's spent. The example's budget functions are pure; the actions read and write the
+counter:
 
+<!-- excerpt: ../../flink-agents/python/src/log_triage/triage_logic.py#DAILY_TOKEN_BUDGET,within_budget,spend -->
 ```python
 DAILY_TOKEN_BUDGET = 50_000
 
 
-def within_budget(ctx, day: str) -> bool:
-    budget = ctx.short_term_memory.get("budget") or {}
-    return budget.get("day") != day or budget.get("tokens", 0) < DAILY_TOKEN_BUDGET
+def within_budget(budget: dict | None, day: str, limit: int = DAILY_TOKEN_BUDGET) -> bool:
+    budget = budget or {}
+    return budget.get("day") != day or budget.get("tokens", 0) < limit
 
 
-def spend(ctx, day: str, tokens: int) -> None:
-    budget = ctx.short_term_memory.get("budget") or {}
+def spend(budget: dict | None, day: str, tokens: int) -> dict:
+    budget = dict(budget or {})
     if budget.get("day") != day:
         budget = {"day": day, "tokens": 0}
     budget["tokens"] += tokens
-    ctx.short_term_memory.set("budget", budget)
+    return budget
 ```
 
-In the input action, check `within_budget` before sending the chat request; if it's spent, emit a
-rule-based verdict marked as such. In the result action, call `spend` with the tokens from
-`ChatResult.usage`. Use the event's date for `day` ([page 4](04-time.md)), so a backfill is
-budgeted by the days it covers.
+The input action checks `within_budget` before sending the chat request; if it's spent, it emits
+a rule-based verdict with `decided_by: "budget"`. The result action calls `spend` with the tokens
+from `ChatResult.usage`. `day` is the record's date, not today's ([page 4](04-time.md)), so a
+backfill is budgeted by the days it covers. Both actions are excerpted on
+[page 3](03-failures-and-backpressure.md#a-dead-letter-pattern-for-flink-agents).
 
 **Per user or tenant, in a service.** The same counter, in the database or a cache, checked
 before `agent.run`. `UsageLimits` caps a single run; it doesn't know about yesterday.

@@ -61,3 +61,13 @@ def test_api_agent_builds() -> None:
     from log_triage.api_app.agent import LogTriageAgent
 
     assert LogTriageAgent() is not None
+
+
+def test_root_docs_excerpts_are_up_to_date() -> None:
+    """Every code excerpt in the repository's docs/ matches the code it was copied from."""
+    import subprocess
+    import sys
+
+    sync = ROOT.parents[1] / "docs/sync_excerpts.py"
+    check = subprocess.run([sys.executable, str(sync), "--check"], capture_output=True, text=True)
+    assert check.returncode == 0, check.stdout + check.stderr

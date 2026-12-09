@@ -7,7 +7,7 @@ per framework. Both run on a local Ollama model, so you don't need an API key.
 | Track | Folder | When an agent runs | Status |
 |---|---|---|---|
 | PydanticAI | [pydantic-ai-tutorial/](pydantic-ai-tutorial/README.md) | a request, job or chat turn, in your own process | 16 lessons with guides and offline tests |
-| Flink Agents | [flink-agents/](flink-agents/README.md) | every event of a stream (Kafka), spread across a Flink cluster | scaffold: one log-triage agent defined three ways (YAML, Python, Java); the agent logic is still TODO |
+| Flink Agents | [flink-agents/](flink-agents/README.md) | every event of a stream (Kafka), spread across a Flink cluster | one log-triage agent in four apps (YAML, Python API, windowed, Java), with tests, evals and a Kubernetes deployment |
 
 **Start with PydanticAI.** It teaches the core ideas (tools, structured output, memory,
 guardrails, evals) without any infrastructure. Then move to Flink Agents to see the same ideas
@@ -49,7 +49,7 @@ talks to.
 | Structured output | `output_type=Model` (2) | parsing the `ChatResponseEvent` in a custom Action |
 | Short-term memory | `message_history`, `ProcessHistory` (6, 13) | `ctx.short_term_memory`: Flink keyed state per record key |
 | Routing / guardrails | `output_type=[A, B]`, hooks (10, 11) | more Actions and events in the graph |
-| Testing | `TestModel`, `FunctionModel` (8) | scaffold checks only (to do) |
+| Testing | `TestModel`, `FunctionModel` (8) | decisions in plain functions; actions tested with a fake `RunnerContext` |
 | State between runs | you store it (database) | keyed state (heap, RocksDB, ForSt), checkpointed with the input offsets |
 | Scaling | stateless workers behind a queue | Flink parallelism, partitioned by key |
 

@@ -20,17 +20,18 @@ details against **2.79**. Both APIs move quickly, so check them against your ver
 | 6 | [Evaluating agents nobody talks to](production/06-evals.md) | A stream agent's mistakes are silent. Keep decisions in plain functions, evaluate them on real cases with the metric that matters (recall on alerts), shadow new versions on live traffic, review a sample daily, and join verdicts with later outcomes. |
 | 7 | [Sharing tools between agents](production/07-shared-tools.md) | Put shared tools behind MCP servers, split read and write tools by server, give stream callers their own limits and short timeouts, make failed lookups explicit, and move lookups every run needs into the stream. |
 
-## What the pages found in this repository's Flink example
+## Every code example runs
 
-Reading the scaffold against these pages shows what it still needs beyond the TODOs:
+The code on these pages is copied from the two projects, not written for the page. Each excerpt
+is marked in the Markdown source with the file and the names it comes from, and
+[sync_excerpts.py](sync_excerpts.py) copies the current code in. The test suites of both projects
+fail if an excerpt and its source differ:
 
-- **Error handling.** Every action raises `NotImplementedError`, which is exactly the poison-event
-  loop from page 3. The filled-in actions need a dead-letter output.
-- **Retries.** `max-retries` defaults to 0: one rate-limit error and the run fails.
-- **Memory across upgrades.** The Kubernetes manifests use `upgradeMode: stateless`, which
-  discards short-term memory on every upgrade (page 1).
-- **Time and order.** Sources use no watermarks, `LogRecord` has no timestamp, and
-  `produce.sh` sends records without a Kafka key, so records from one source can arrive out of
-  order (page 4).
-- **Action state store.** Not configured, so durable execution has nowhere to store results
-  (pages 1 and 3).
+```bash
+python3 docs/sync_excerpts.py           # refresh the excerpts after changing the code
+python3 docs/sync_excerpts.py --check   # what the tests run
+```
+
+The results quoted on the pages (the prompt injection that `qwen3:1.7b` followed, the eval
+scores, the windowed run) come from runs of the [Flink project](../flink-agents/README.md) on a
+laptop CPU.

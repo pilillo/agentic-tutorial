@@ -1,0 +1,13 @@
+# Checkpoints, savepoints and the example incident store, shared by the JobManager and
+# TaskManagers. ReadWriteOnce works because the kind cluster has a single node; a real
+# cluster uses object storage (s3://...) for checkpoints instead.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: flink-data
+  namespace: log-triage
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 5Gi

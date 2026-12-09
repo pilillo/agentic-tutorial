@@ -26,37 +26,17 @@ flowchart LR
     R & W --> DB[(incident system)]
 ```
 
-**Flink Agents 0.4:** declare the server as a resource. Its tools (and prompts) are then
-registered by name, and a chat model setup lists them like local tools:
+**Flink Agents 0.4:** declare the server as a resource with the `@mcp_server` decorator: a
+method returning `ResourceDescriptor(clazz=ResourceName.MCP_SERVER, endpoint=...)`. Its tools
+(and prompts) are then registered by name, and the chat model setup lists them in `tools=[...]`
+like local tools. The log-triage example calls its lookup as a local tool, so it has no MCP
+server. A runnable MCP example ships inside the Flink Agents package:
+`flink_agents/e2e_tests/e2e_tests_integration/e2e_tests_mcp/` in the installed package
+(`flink-agents/python/.venv/lib/python3.11/site-packages/`), with an MCP server to start first
+and an agent that uses its `add` tool and `ask_sum` prompt.
 
-```python
-from flink_agents.api.agents.agent import Agent
-from flink_agents.api.decorators import chat_model_setup, mcp_server
-from flink_agents.api.resource import ResourceDescriptor, ResourceName
-
-
-class LogTriageAgent(Agent):
-    @mcp_server
-    @staticmethod
-    def incident_tools() -> ResourceDescriptor:
-        return ResourceDescriptor(
-            clazz=ResourceName.MCP_SERVER,
-            endpoint="http://incident-tools.internal:8000/mcp",
-            timeout=10,  # seconds; the default is 30
-        )
-
-    @chat_model_setup
-    @staticmethod
-    def chat_model() -> ResourceDescriptor:
-        return ResourceDescriptor(
-            clazz=ResourceName.ChatModel.OLLAMA_SETUP,
-            connection="chat_model_connection",
-            model="qwen3:1.7b",
-            tools=["lookup_known_issue"],  # registered from incident_tools
-        )
-```
-
-The MCP server resource also accepts `headers` (for authentication) and `sse_read_timeout`.
+The MCP server resource also accepts `headers` (for authentication), `timeout` (seconds, default
+30) and `sse_read_timeout` (default 5 minutes).
 
 **PydanticAI 2.79:** MCP servers are used as toolsets (`toolsets=[...]` on the agent), through
 the `MCPToolset` client. It needs the `pydantic-ai-slim[mcp]` extra, which this repository
@@ -105,6 +85,34 @@ Consequences for the stream side:
   the agent (a join with the incident data, kept up to date by Flink) and put the result in the
   prompt. That's pattern F in [Agent architectures](../architecture.md#6-typical-patterns), the
   other way around: the stream provides the context, so the agent doesn't need a tool call.
+
+The example's lookup follows that contract: it never raises, and every outcome is an explicit
+status that the model copies into `known_issue_status`:
+
+<!-- excerpt: ../../flink-agents/python/src/log_triage/backends.py#lookup_known_issue -->
+```python
+def lookup_known_issue(source: str, description: str) -> str:
+    """Look up known issues for a log source.
+
+    Parameters
+    ----------
+    source : str
+        The log record's source, e.g. payments-api.
+    description : str
+        A short description of the problem in the record.
+    """
+    # Never raises: a tool that raises only tells the model "execute failed".
+    # An explicit status lets the agent's rules handle the failure (page 7).
+    try:
+        issues = json.loads(KNOWN_ISSUES_FILE.read_text())
+    except (OSError, ValueError) as error:
+        return json.dumps({"status": "unavailable", "error": str(error)[:200]})
+    text = description.lower()
+    for issue in issues:
+        if source in issue["sources"] and any(k in text for k in issue["keywords"]):
+            return json.dumps({"status": "found", "id": issue["id"], "summary": issue["summary"]})
+    return json.dumps({"status": "not_found"})
+```
 
 ---
 

@@ -23,8 +23,8 @@ This page uses the behaviour of Flink Agents 0.4.0 as installed in
 | **The answer doesn't parse** | your code's problem | treat it as a failed run: dead-letter it |
 
 The built-in actions are designed not to crash the job. The dangerous code is yours: the
-`triage_log` and `emit_triage_result` actions. In this repository's scaffold they raise
-`NotImplementedError`, which is exactly the failure described next.
+`triage_log` and `emit_triage_result` actions. An earlier version of this repository's example
+raised `NotImplementedError` in both: exactly the failure described next.
 
 ---
 
@@ -51,49 +51,122 @@ somewhere a person can inspect it: a **dead-letter output**.
 ### A dead-letter pattern for Flink Agents
 
 The agent has one output stream. Give every output a `kind`, and split the stream after the
-agent: results go to `triage-results`, failures to `triage-dead-letter`.
+agent: results go to `triage-results`, failures to `triage-dead-letter`. The two actions of the
+example, which every app (Python API, YAML) runs:
 
+<!-- excerpt: ../../flink-agents/python/src/log_triage/actions.py#_dead_letter,triage_log,emit_triage_result -->
 ```python
-import traceback
-
-from flink_agents.api.events.chat_event import ChatRequestEvent, ChatResponseEvent
-from flink_agents.api.events.event import Event, OutputEvent
-from flink_agents.api.runner_context import RunnerContext
-
-
-def dead_letter(ctx: RunnerContext, stage: str, error: str, record: dict | None) -> None:
-    ctx.send_event(OutputEvent(output={
-        "kind": "dead_letter",
-        "stage": stage,
-        "error": error[:2000],
-        "record": record,
-    }))
+def _dead_letter(ctx: RunnerContext, stage: str, error: str, record: dict | None) -> None:
+    _count(ctx, "deadLetters")
+    ctx.send_event(OutputEvent(output=logic.dead_letter_record(stage, error, record)))
 
 
 def triage_log(event: Event, ctx: RunnerContext) -> None:
+    """Trigger: input. Decide in code when possible, otherwise ask the model."""
+    record = None
     try:
-        record = event.input
-        ctx.sensory_memory.set("record", {"source": record.source, "message": record.message})
-        ctx.send_event(ChatRequestEvent(model="chat_model", messages=build_messages(record.message)))
+        # The input crosses the JVM boundary and may arrive as a dict: validate it.
+        log = LogRecord.model_validate(InputEvent.from_event(event).input)
+        record = {
+            "id": logic.record_id(log.source, log.message, log.ts, log.id),
+            "source": log.source,
+            "message": log.message,
+            "ts": logic.event_time(log.ts).isoformat(),
+        }
+        ctx.sensory_memory.set("record", record)  # cleared when the run ends
+
+        if logic.is_critical(log.message):
+            verdict = logic.rule_based_verdict(log.message, "critical marker in the record")
+            _finish(ctx, record, logic.result_record(record, verdict, "alert", "rule"))
+            return
+
+        day = record["ts"][:10]
+        if not logic.within_budget(ctx.short_term_memory.get("budget"), day):
+            verdict = logic.rule_based_verdict(log.message, "daily token budget for this source spent")
+            _finish(ctx, record, logic.result_record(record, verdict, verdict.label, "budget"))
+            return
+
+        history = logic.load_history(ctx.short_term_memory.get("history"))
+        user_text = logic.build_user_message(
+            log.source, log.message, record["ts"], logic.summarise_history(history, record["ts"])
+        )
+        ctx.send_event(
+            ChatRequestEvent(
+                model=CHAT_MODEL,
+                messages=[ChatMessage.user(user_text)],
+                output_schema=OutputSchema(output_schema=logic.Verdict),
+            )
+        )
     except Exception:
-        dead_letter(ctx, "triage_log", traceback.format_exc(), None)
+        _dead_letter(ctx, "triage_log", traceback.format_exc(), record)
 
 
 def emit_triage_result(event: Event, ctx: RunnerContext) -> None:
+    """Trigger: chat_response. Validate the answer, apply the rules, emit the result."""
     record = ctx.sensory_memory.get("record")
     try:
         response = ChatResponseEvent.from_event(event)
         if response.is_failed:
-            dead_letter(ctx, "model", response.error, record)
+            _dead_letter(ctx, "model", response.error, record)
             return
-        verdict = parse_verdict(response)  # raises on output that doesn't validate
-        ctx.send_event(OutputEvent(output={"kind": "result", **verdict, "source": record["source"]}))
+        result = response.response
+        try:
+            verdict = logic.parse_verdict(response.structured_output, result.text)
+        except ValueError as error:
+            _count(ctx, "parseFailures")
+            _dead_letter(ctx, "parse", str(error), record)
+            return
+
+        usage = result.usage
+        input_tokens = usage.prompt_tokens if usage else None
+        output_tokens = usage.completion_tokens if usage else None
+        day = record["ts"][:10]
+        ctx.short_term_memory.set(
+            "budget",
+            logic.spend(ctx.short_term_memory.get("budget"), day, (input_tokens or 0) + (output_tokens or 0)),
+        )
+        label = logic.final_label(record["message"], verdict)
+        _finish(
+            ctx,
+            record,
+            logic.result_record(
+                record, verdict, label, "model", result.model, input_tokens, output_tokens
+            ),
+        )
     except Exception:
-        dead_letter(ctx, "emit_triage_result", traceback.format_exc(), record)
+        _dead_letter(ctx, "emit_triage_result", traceback.format_exc(), record)
 ```
 
-After the agent, split by `kind` with two filters on the output `DataStream`, each with its own
-Kafka sink. Alert on the dead-letter rate.
+After the agent, the stream is split by `kind` with two filters, each with its own Kafka sink:
+
+<!-- excerpt: ../../flink-agents/python/src/log_triage/runtime.py#write_results -->
+```python
+def write_results(results: DataStream, args: argparse.Namespace) -> None:
+    """Print the outputs, or split them by kind into the results and dead-letter topics.
+
+    Every output is a dict with ``kind`` = ``result`` or ``dead_letter``
+    (see log_triage.triage_logic).
+    """
+    def to_json(stream: DataStream) -> DataStream:
+        return stream.map(lambda r: json.dumps(r, default=str), output_type=Types.STRING())
+
+    if not args.kafka_bootstrap:
+        to_json(results).print()
+        return
+    to_json(results.filter(lambda r: r.get("kind") == "result")).sink_to(
+        _kafka_sink(args.kafka_bootstrap, args.output_topic)
+    )
+    to_json(results.filter(lambda r: r.get("kind") == "dead_letter")).sink_to(
+        _kafka_sink(args.kafka_bootstrap, args.dead_letter_topic)
+    )
+```
+
+This pattern caught a real bug while the example was being written: the input arrived in the
+action as a `dict`, not as the `LogRecord` object the code expected. Every record became a
+`dead_letter` output with the traceback, and the job kept running, instead of entering the
+restart loop. The fix is the `LogRecord.model_validate(...)` line above.
+
+Alert on the dead-letter rate.
 
 Two cases still **should** stop the job:
 
@@ -123,13 +196,9 @@ attempts it moves to the dead-letter queue. One bad job never blocks others
 | content refused by the model | permanent for this prompt | dead-letter; review |
 | authentication, unknown model | configuration | fail the job, alert |
 
-```python
-from flink_agents.api.core_options import AgentExecutionOptions
-
-config = agents_env.get_config()
-config.set(AgentExecutionOptions.MAX_RETRIES, 3)          # 4 attempts in total
-config.set(AgentExecutionOptions.RETRY_WAIT_INTERVAL, 2)  # waits 2 s, 4 s, 8 s
-```
+The example sets 2 retries with a 1-second base wait (`configure` in
+[config.py](../../flink-agents/python/src/log_triage/config.py), excerpted on
+[page 1](01-change-and-replay.md#flink-agents)): 3 attempts, waiting 1 s, then 2 s.
 
 Retries spend the same rate limit you're being limited by. Keep their number low, and rely on
 backpressure (below) rather than aggressive retries to slow down.
@@ -205,36 +274,95 @@ again for those events. Flink Agents limits the damage with **durable execution*
   the same call is made again during recovery, it returns the stored result instead of calling
   `func`. The built-in chat action uses this for model calls.
 - The action must be deterministic: same durable calls, same arguments, same order.
-- This needs an action state store: `actionStateStoreBackend` set to Kafka or Fluss.
+- This needs an action state store: `actionStateStoreBackend` set to `kafka` or `fluss`. Without
+  one there is nothing to replay from. The example enables a Kafka store when
+  `ACTION_STATE_KAFKA_BOOTSTRAP` is set, as its Kubernetes manifests do (`configure`, excerpted
+  on [page 1](01-change-and-replay.md#flink-agents)).
 
 There's still a window: the call succeeded, but the job failed before the result was stored. For
 that case, `durable_execute` accepts a **`reconciler`**: a function that, during recovery, asks
-the outside system what happened ("does a ticket for this event id exist?") instead of calling
+the outside system what happened ("does an incident for this record exist?") instead of calling
 again.
 
+The example opens an incident for every alert without a known issue. The incident store
+(a file here; your incident system in production) creates at most one incident per idempotency
+key:
+
+<!-- excerpt: ../../flink-agents/python/src/log_triage/backends.py#open_incident,incident_reconciler -->
 ```python
-def open_ticket(event_id: str, summary: str) -> str:
-    return tickets.create(idempotency_key=event_id, summary=summary)
+def open_incident(idempotency_key: str, source: str, summary: str) -> str:
+    """Create an incident, or return the existing one for this idempotency key."""
+    INCIDENTS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    with INCIDENTS_FILE.open("a+") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        existing = find_incident(idempotency_key)
+        if existing is not None:
+            return existing
+        incident = {
+            "id": f"INC-{uuid.uuid4().hex[:8]}",
+            "idempotency_key": idempotency_key,
+            "source": source,
+            "summary": summary[:300],
+        }
+        handle.write(json.dumps(incident) + "\n")
+        return incident["id"]
 
 
-def find_ticket(event_id: str):
+def incident_reconciler(idempotency_key: str):
+    """For durable execution: after a crash, ask the store what happened instead of
+    calling again (page 3)."""
+
     def reconcile() -> str:
-        ticket = tickets.find_by_idempotency_key(event_id)
-        if ticket is None:
-            raise LookupError("not created")  # recovered as a failure
-        return ticket.id
+        existing = find_incident(idempotency_key)
+        if existing is None:
+            raise LookupError(f"no incident for {idempotency_key}")
+        return existing
+
     return reconcile
-
-
-ticket_id = ctx.durable_execute(
-    open_ticket, event_id, summary,
-    durable_id=f"ticket:{event_id}",
-    reconciler=find_ticket(event_id),
-)
 ```
 
-The idempotency key does the real work: even if everything else goes wrong, the ticket system
-creates one ticket per event. Use an id that comes from the record (the record's own id, or
+The action calls it through durable execution, with the record's id as both the durable id and
+the idempotency key:
+
+<!-- excerpt: ../../flink-agents/python/src/log_triage/actions.py#_finish -->
+```python
+def _finish(ctx: RunnerContext, record: dict, result: dict) -> None:
+    """Write the derived fact to memory, open an incident for alerts, emit the result."""
+    history = logic.load_history(ctx.short_term_memory.get("history"))
+    ctx.short_term_memory.set(
+        "history", logic.remember(history, record["ts"], result["label"], result["known_issue_id"])
+    )
+    if result["label"] == "alert" and result["known_issue_id"] is None:
+        # Durable: after a recovery the stored result is returned instead of calling
+        # again; the reconciler covers a crash between the call and storing its result.
+        result["incident_id"] = ctx.durable_execute(
+            backends.open_incident,
+            record["id"],
+            record["source"],
+            record["message"],
+            durable_id=f"incident:{record['id']}",
+            reconciler=backends.incident_reconciler(record["id"]),
+        )
+    _count(ctx, f"label_{result['label']}")
+    ctx.send_event(OutputEvent(output=result))
+```
+
+The idempotency key does the real work: even if everything else goes wrong, the incident store
+creates one incident per record.
+
+**What the Kubernetes runs showed.** While testing the deployment, the in-cluster Ollama got stuck
+(a CPU-starved node). Model calls timed out, were retried twice with backoff, and then became
+dead letters, while the job kept running:
+
+```json
+{"kind": "dead_letter", "stage": "model", "record": {"id": "r4", ...}, "error": "ReadTimeout: timed out"}
+```
+
+The job was then redeployed from scratch twice, each time re-reading the topic from the start: r3
+was processed three times and r6 twice. Each still has exactly one incident (`INC-fd7522e7`,
+`INC-fcc4b4cc`), because the incident store, on the shared volume, is keyed by record id. The
+duplicate *results* in `triage-results` are the price of reprocessing: consumers of the topic must
+deduplicate by `record_id` too. Use an id that comes from the record (the record's own id, or
 Kafka topic, partition and offset), not one generated at processing time, which would differ on
 the second run.
 

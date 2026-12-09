@@ -1,111 +1,127 @@
-# Flink Agents playground: log incident triage
+# Flink Agents: log incident triage
 
 > Part of the [agentic tutorial](../README.md). New to agents? Start with the
-> [PydanticAI track](../pydantic-ai-tutorial/README.md). This folder is a **scaffold**: the agent graph,
-> runners and deployment work, but the Action and Tool bodies are still TODO (see
-> [User must provide](#user-must-provide)).
+> [PydanticAI project](../pydantic-ai-tutorial/README.md). The [production guides](../docs/production-concerns.md)
+> quote this project's code: every excerpt there is copied from the files here and checked by the tests.
 
-Apache Flink Agents **0.4.0** on Flink **2.3.0**. The same Workflow Agent is defined three ways:
+Apache Flink Agents **0.4.0** on Flink **2.3.0**. A stream of log records, keyed by their
+`source`, goes through an agent that decides for each one whether it needs a person's attention
+(`alert`) or not (`noise`), with memory per source, a known-issue lookup tool and incidents for
+unexplained alerts. All examples run against a local Ollama model (`qwen3:1.7b`).
 
-| Example | Definition | Code | Entry point |
-|---|---|---|---|
-| YAML API | `python/src/log_triage/yaml_app/agent.yaml` | `yaml_app/actions.py`, `yaml_app/tools.py` | `python -m log_triage.yaml_app.main` |
-| Direct Python API | `python/src/log_triage/api_app/agent.py` | same file | `python -m log_triage.api_app.main` |
-| Direct Java API | `java/src/main/java/org/example/logtriage/LogTriageAgent.java` | same file | `org.example.logtriage.Main` |
+| Example | Definition | Entry point |
+|---|---|---|
+| YAML API | [yaml_app/agent.yaml](python/src/log_triage/yaml_app/agent.yaml) | `python -m log_triage.yaml_app.main` |
+| Direct Python API | [api_app/agent.py](python/src/log_triage/api_app/agent.py) | `python -m log_triage.api_app.main` |
+| Windowed (aggregate before the agent) | [windowed_app/main.py](python/src/log_triage/windowed_app/main.py) | `python -m log_triage.windowed_app.main` |
+| Direct Java API | [LogTriageAgent.java](java/src/main/java/org/example/logtriage/LogTriageAgent.java) | `org.example.logtriage.Main` |
 
-## Agent graph
+The YAML and Python-API agents share the same actions ([actions.py](python/src/log_triage/actions.py))
+and logic ([triage_logic.py](python/src/log_triage/triage_logic.py)). The Java agent is a port of
+both ([TriageLogic.java](java/src/main/java/org/example/logtriage/TriageLogic.java)); the tests
+check that the prompt and the known-issue catalogue are identical in both languages.
+
+## The agent
 
 ```text
-LogRecord(source, message), keyed by source
-  input ──> triage_log (custom) ── ChatRequestEvent(model=chat_model) ──> chat_model_action (built-in)
-            chat_model_action <──> tool_call_action (built-in) ── lookup_known_issue (Tool)
-  chat_response ──> emit_triage_result (custom) ──> OutputEvent ──> output DataStream
+LogRecord(source, message, ts, id), keyed by source
+  input ──> triage_log ──┬── critical record or token budget spent ──> rule-based result
+                         └── ChatRequestEvent ──> built-in chat/tool loop (lookup_known_issue)
+  chat_response ──> emit_triage_result ──> validate, apply rules, update memory,
+                                           open incident (durable) ──> OutputEvent
+  any failure about the record ──> dead_letter output (never an exception)
 ```
 
-Per-source history lives in the agent's **short-term memory**, which is Flink keyed state for the
-record's `source` and persists across records with that key. The chat model is **Ollama**: the
-Python implementation in the two Python examples and the Java implementation in the Java example.
+| Concern | Where | Guide |
+|---|---|---|
+| Every output stamped with agent version, prompt version, model, tokens | `result_record` | [page 1](../docs/production/01-change-and-replay.md) |
+| Versioned, bounded per-source memory of derived facts; 7-day TTL | `load_history`, `remember`, `config.configure` | [page 1](../docs/production/01-change-and-replay.md) |
+| Instructions and data apart; output schema; rules the model can't override; injection markers | `build_user_message`, `Verdict`, `final_label` | [page 2](../docs/production/02-untrusted-input.md) |
+| Dead-letter outputs, retries, durable incident creation with idempotency keys | `actions.py`, `backends.py` | [page 3](../docs/production/03-failures-and-backpressure.md) |
+| Event time in the prompt and memory; windowed aggregation | `summarise_history`, `windowing.py` | [page 4](../docs/production/04-time.md) |
+| Metrics, per-source token budget | `_count`, `within_budget`, `spend` | [page 5](../docs/production/05-observability-and-cost.md) |
+| Evals with `pydantic_evals` against the real model | [evals.py](python/src/log_triage/evals.py) | [page 6](../docs/production/06-evals.md) |
 
-## Run (local MiniCluster)
+## Run locally (MiniCluster)
 
-Python (uv + pyenv 3.11.10; `flink-agents` 0.4.0 requires Python < 3.13). PyFlink needs a JDK:
+Needs Ollama with the model (`ollama pull qwen3:1.7b`) and JDK 17.
+
+Python: uv and **a system or pyenv Python 3.11** (`flink-agents` 0.4.0 requires Python < 3.13).
+The project refuses uv's own Python builds (`python-preference = "only-system"`): with them, the
+Flink JVM that embeds Python (Pemja) dies silently when the job starts, on macOS at least.
 
 ```bash
 cd python
+uv venv --python "$(pyenv root)/versions/3.11.10/bin/python"   # or any system 3.11 / 3.12
 uv sync
 export JAVA_HOME=$HOME/.sdkman/candidates/java/17.0.7-tem
-uv run pytest -q                                   # schema, references, imports, explicit failure
-uv run python -m log_triage.yaml_app.main          # deployment-only (empty bounded source)
-uv run python -m log_triage.api_app.main           # deployment-only
-uv run python -m log_triage.yaml_app.main --input records.jsonl   # after filling the TODOs
+uv run pytest -q                                                  # offline: logic, actions, wiring, evals harness
+uv run python -m log_triage.api_app.main --input sample_records.jsonl
+uv run python -m log_triage.yaml_app.main --input sample_records.jsonl
+uv run python -m log_triage.windowed_app.main --input sample_burst.jsonl
+uv run python -m log_triage.evals --repeat 2                       # scores against the real model
 ```
 
-`stream_env()` in `log_triage/runtime.py` exports `PYTHONPATH` (site-packages + `src`) before the
-Flink JVM starts. The embedded Python interpreter inside the JVM finds packages only through it.
+Each run prints one JSON output per record; incidents go to `out/incidents.jsonl`. On a laptop
+CPU, the six sample records take about a minute.
 
 Java (JDK 17, Maven):
 
 ```bash
 cd java
 export JAVA_HOME=$HOME/.sdkman/candidates/java/17.0.7-tem
-mvn clean compile exec:exec                                  # deployment-only
-mvn clean compile exec:exec -Dexec.args="--input records.jsonl"
+mvn clean compile exec:exec -Dexec.args="--input ../python/sample_records.jsonl"
 ```
 
-`--input` takes a JSON-lines file of `{"source": "...", "message": "..."}` objects, as a local
-path or a URI such as `s3://...`, and refuses to run while any `TODO_REQUIRED_*` placeholder is left.
+Settings come from environment variables, with defaults for a local Ollama: `OLLAMA_BASE_URL`,
+`OLLAMA_MODEL` (default `qwen3:1.7b`), `OLLAMA_REQUEST_TIMEOUT`, `OLLAMA_THINK` (default
+`false`), `LOG_TRIAGE_INCIDENTS`, and `ACTION_STATE_KAFKA_BOOTSTRAP` + `ACTION_STATE_TOPIC` to
+enable the Kafka action state store.
+
+`stream_env()` in [runtime.py](python/src/log_triage/runtime.py) exports `PYTHONPATH`
+(site-packages + `src`) before the Flink JVM starts: the Python embedded in the JVM finds packages
+only through it.
 
 ## Run on Kubernetes (Flink Kubernetes Operator, Strimzi Kafka, kind)
 
 Needs kind >= v0.33.0 (Strimzi 1.3 requires Kubernetes >= 1.32; the cluster uses 1.34.11).
 
 ```bash
-deploy/k8s/up.sh                  # kind cluster, Flink operator 1.16.1, Strimzi 1.3.1 + Kafka, Ollama, images
-deploy/k8s/deploy.sh yaml         # or python-api / java-api; one at a time on a small node
-echo '{"source": "api-1", "message": "..."}' | deploy/k8s/produce.sh   # send a record
-deploy/k8s/produce.sh --consume   # read triage-results
+deploy/k8s/up.sh                      # cluster, operators, Kafka + topics, Ollama + model, images
+deploy/k8s/deploy.sh python-api       # or yaml / java-api; one at a time on a small node
+deploy/k8s/produce.sh < python/sample_records.jsonl
+deploy/k8s/produce.sh --consume                       # triage-results
+deploy/k8s/produce.sh --consume triage-dead-letter    # failed runs
 kubectl -n log-triage delete flinkdeployment --all
 deploy/k8s/down.sh
 ```
 
-- Events flow `log-records` topic -> agent (keyed by `source`) -> `triage-results` topic.
-  Kafka is a single KRaft node with ephemeral storage (test only), bootstrap
-  `kafka-kafka-bootstrap.log-triage.svc:9092`.
-- `deploy/k8s/docker/python.Dockerfile`: `flink:2.3.0-java17` + `flink-python` and
-  `flink-sql-connector-kafka` in `lib/` + Python 3.11.10 and `uv.lock` dependencies in `/opt/venv`;
-  `PYTHONPATH` is set in the image so the TaskManagers' embedded Python finds the packages.
-- `deploy/k8s/docker/java.Dockerfile`: Maven build + `flink-agents-dist-flink-2.3-0.4.0.jar` and
-  the Kafka connector in `lib/` (checksum-verified) + the application JAR in `usrlib/`.
-- `deploy/k8s/manifests/`: one application-mode `FlinkDeployment` per example, Strimzi `Kafka` and
-  two `KafkaTopic`s, and Ollama at `http://ollama.log-triage.svc.cluster.local:11434`. No model is
-  pulled: `kubectl -n log-triage exec deploy/ollama -- ollama pull <model>`.
-- While the Action/Tool bodies are skeletons, the jobs run but the first record fails them with
-  `NotImplementedError`. For a behaviour run, fill the TODOs, point the Ollama connection at the
-  in-cluster URL (Python `base_url`, Java `endpoint`) and rebuild.
-- `upgradeMode: stateless` discards short-term memory (keyed state) on upgrade; configure
-  checkpoints/savepoints and `savepoint`/`last-state` to keep it.
+- Records flow `log-records` → agent → `triage-results`, and failed runs → `triage-dead-letter`.
+  `produce.sh` keys each record by `source`, so a source's records stay in order.
+- State: RocksDB with incremental checkpoints every 30 s, and savepoints, on the `flink-data`
+  volume ([flink-storage.yaml](deploy/k8s/manifests/flink-storage.yaml)). `upgradeMode: savepoint`
+  keeps short-term memory across upgrades. A real cluster uses object storage instead.
+- Durable execution uses a Kafka action state store (one topic per app).
+- [python.Dockerfile](deploy/k8s/docker/python.Dockerfile): `flink:2.3.0-java17` + `flink-python`
+  and the Kafka connector in `lib/` + Python 3.11 and the `uv.lock` dependencies in `/opt/venv`.
+  It uses uv's managed Python build (the base image has no 3.11), which works with Pemja on Linux.
+- [java.Dockerfile](deploy/k8s/docker/java.Dockerfile): Maven build + `flink-agents-dist` and the
+  Kafka connector in `lib/` + the application JAR in `usrlib/`.
+- Ollama runs in the cluster on CPU. Expect minutes, not seconds, per record on a laptop-sized
+  node: the model competes with Flink and Kafka for the same CPUs.
 
-Locally, Kafka mode is `--kafka-bootstrap HOST:9092` (Python also needs
-`--connector-jar flink-sql-connector-kafka-5.1.0-2.3.jar`).
+## Gotchas found while building this
 
-## User must provide
-
-- **Ollama configuration**: `model` (all three examples); Java connection `endpoint`. Optional:
-  Python `base_url` / `request_timeout`, Java `requestTimeout`.
-- **`triage_log`**: what per-source history to keep and how it is bounded/evicted, how the
-  messages / `prompt_args` are built, and handling of malformed records.
-- **`emit_triage_result`**: result shape, parsing of the model's answer, state write-back, and
-  parse-failure handling.
-- **`lookup_known_issue`**: request/result contract (currently opaque strings), the backing store
-  or service, authentication, and not-found / error behaviour.
-- **`triage_prompt`** text and its `{placeholders}`.
-- **`LogRecord`** fields beyond `source` / `message`, and the input data.
-
-## Notes
-
-- `python/pyproject.toml` caps `onnxruntime` and `cryptography` on Intel macOS only, because their
-  newest releases ship no `macosx_x86_64` wheels.
-- The YAML schema used for validation is `python/schemas/flink-agents-0.4.0-yaml-schema.json`,
-  taken from the `release-0.4.0` tag. 0.4.0 uses `trigger_conditions` (0.3.x used `listen_to`).
-- `java/pom.xml` declares every Flink and Flink Agents artifact as `provided`. A cluster needs
-  `flink-agents-dist-flink-2.3` in `$FLINK_HOME/lib`.
+- **uv's standalone Python makes the Pemja JVM die without an error** (macOS). Use a system or
+  pyenv interpreter; the project enforces it.
+- **PyFlink 2.3: `with_idleness()` must come before `with_timestamp_assigner()`.** In the other
+  order the assigner is dropped and event-time windows fail with "Record has Java Long.MIN_VALUE
+  timestamp".
+- **`InputEvent.input` arrives as a `dict`** in Python actions, not as the object you put in the
+  stream: validate it (`LogRecord.model_validate`).
+- **A tool that raises only tells the model "execute failed".** Return an explicit status instead.
+- **The Java Ollama setup has no temperature or native JSON format** in 0.4; results vary more
+  than in Python.
+- **The Java tool name is the method name**: `lookup_known_issue`, so the shared prompt works.
+- **`kind load docker-image` can fail** with "failed to detect containerd snapshotter";
+  `up.sh` falls back to importing the image into the node's containerd.

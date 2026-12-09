@@ -3,6 +3,9 @@
 #   deploy/k8s/deploy.sh yaml|python-api|java-api
 # The kind node has limited memory, so run one example at a time:
 #   kubectl -n log-triage delete flinkdeployment --all
+# The agents use the in-cluster Ollama by default. On a laptop, the model competes with Flink
+# and Kafka for the kind node's CPUs and can stall; run Ollama on the host instead:
+#   OLLAMA_BASE_URL=http://host.docker.internal:11434 deploy/k8s/deploy.sh python-api
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -13,7 +16,8 @@ case "${1:-}" in
   *) echo "usage: $0 yaml|python-api|java-api" >&2; exit 2 ;;
 esac
 
-kubectl apply -f "$HERE/manifests/$FILE"
+IN_CLUSTER=http://ollama.log-triage.svc.cluster.local:11434
+sed "s#$IN_CLUSTER#${OLLAMA_BASE_URL:-$IN_CLUSTER}#" "$HERE/manifests/$FILE" | kubectl apply -f -
 echo "Waiting for $NAME ..."
 for _ in $(seq 1 120); do
   state=$(kubectl -n log-triage get flinkdeployment "$NAME" \

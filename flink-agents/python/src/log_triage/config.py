@@ -8,7 +8,11 @@ from __future__ import annotations
 
 import os
 
-from flink_agents.api.core_options import AgentExecutionOptions, ShortTermMemoryTtlUpdate
+from flink_agents.api.core_options import (
+    AgentConfigOptions,
+    AgentExecutionOptions,
+    ShortTermMemoryTtlUpdate,
+)
 
 DEFAULTS = {
     "OLLAMA_BASE_URL": "http://localhost:11434",
@@ -42,3 +46,13 @@ def configure(agents_env) -> None:
         AgentExecutionOptions.SHORT_TERM_MEMORY_STATE_TTL_UPDATE_TYPE,
         ShortTermMemoryTtlUpdate.ON_READ_AND_WRITE,
     )
+
+    # Action state store: where durable execution records completed model and tool calls,
+    # so a recovery returns their stored results instead of calling again (pages 1, 3).
+    # Without one there is nothing to replay from. Enabled on the Kubernetes deployments.
+    bootstrap = os.environ.get("ACTION_STATE_KAFKA_BOOTSTRAP")
+    if bootstrap:
+        config.set(AgentConfigOptions.ACTION_STATE_STORE_BACKEND, "kafka")
+        config.set(AgentConfigOptions.KAFKA_BOOTSTRAP_SERVERS, bootstrap)
+        config.set(AgentConfigOptions.KAFKA_ACTION_STATE_TOPIC, os.environ["ACTION_STATE_TOPIC"])
+        config.set(AgentConfigOptions.KAFKA_ACTION_STATE_TOPIC_NUM_PARTITIONS, 1)

@@ -1,14 +1,16 @@
 # Direct-Python-API example as a Flink application cluster.
-# Kafka in/out as in flink-yaml-app.yaml. For a behaviour run, fill OLLAMA_MODEL in
-# api_app/agent.py, pass base_url=http://ollama.log-triage.svc.cluster.local:11434 to the
-# connection descriptor and rebuild the image.
+# Reads LogRecord JSON from log-records, writes results to triage-results and failed runs
+# to triage-dead-letter. State (short-term memory) lives in RocksDB, with incremental
+# checkpoints and savepoints on the flink-data volume (manifests/flink-storage.yaml), so
+# upgrades keep memory (upgradeMode: savepoint). Durable execution records completed
+# model and tool calls in a Kafka action state store.
 apiVersion: flink.apache.org/v1beta1
 kind: FlinkDeployment
 metadata:
   name: log-triage-python-api
   namespace: log-triage
 spec:
-  image: log-triage-python:0.1.0
+  image: log-triage-python:0.2.0
   imagePullPolicy: IfNotPresent
   flinkVersion: v2_3
   serviceAccount: flink
@@ -17,6 +19,27 @@ spec:
     execution.runtime-mode: STREAMING
     python.executable: /opt/venv/bin/python
     python.client.executable: /opt/venv/bin/python
+    state.backend.type: rocksdb
+    execution.checkpointing.incremental: "true"
+    execution.checkpointing.interval: 30s
+    execution.checkpointing.dir: file:///flink-data/python-api/checkpoints
+    execution.checkpointing.savepoint-dir: file:///flink-data/python-api/savepoints
+  podTemplate:
+    spec:
+      containers:
+        - name: flink-main-container
+          env:
+            - { name: OLLAMA_BASE_URL, value: "http://ollama.log-triage.svc.cluster.local:11434" }
+            - { name: OLLAMA_MODEL, value: "qwen3:1.7b" }
+            - { name: OLLAMA_REQUEST_TIMEOUT, value: "300" }
+            - { name: ACTION_STATE_KAFKA_BOOTSTRAP, value: "kafka-kafka-bootstrap.log-triage.svc:9092" }
+            - { name: ACTION_STATE_TOPIC, value: "log-triage-python-api-action-state" }
+            - { name: LOG_TRIAGE_INCIDENTS, value: "/flink-data/incidents.jsonl" }
+          volumeMounts:
+            - { name: flink-data, mountPath: /flink-data }
+      volumes:
+        - name: flink-data
+          persistentVolumeClaim: { claimName: flink-data }
   jobManager:
     resource: { memory: "1024m", cpu: 0.5 }
   taskManager:
@@ -27,4 +50,4 @@ spec:
     args: ["-pyclientexec", "/opt/venv/bin/python", "-pym", "log_triage.api_app.main",
            "--kafka-bootstrap", "kafka-kafka-bootstrap.log-triage.svc:9092", "--group-id", "log-triage-python-api"]
     parallelism: 1
-    upgradeMode: stateless
+    upgradeMode: savepoint

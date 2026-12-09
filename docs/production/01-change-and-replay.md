@@ -32,60 +32,102 @@ model, and what it cost.
 | Field | Example | Why |
 |---|---|---|
 | input id | `api-1` + Kafka `log-records/3@18842` | find the input again; deduplicate |
-| agent version | `log-triage@1.4.0` | which code produced it |
+| agent version | `log-triage@0.2.0` | which code produced it |
 | prompt version | first 12 hex characters of the prompt text's SHA-256 | prompt changes are invisible otherwise |
 | model | the model the provider reports in its response | catches silent alias moves |
 | tokens | input and output tokens | cost per key and per version |
 | produced at | processing time | separates a backfill from the live run |
 
 **Flink Agents 0.4.** The `ChatResponseEvent` carries a `ChatResult` with the model name and token
-usage. A sketch of the result action:
+usage. In the log-triage example, every output is built by one function, so no output can miss
+the stamp:
 
+<!-- excerpt: ../../flink-agents/python/src/log_triage/triage_logic.py#AGENT_VERSION,PROMPT_VERSION,result_record -->
 ```python
-import hashlib
-
-from flink_agents.api.events.chat_event import ChatResponseEvent
-from flink_agents.api.events.event import Event, OutputEvent
-from flink_agents.api.runner_context import RunnerContext
-
-AGENT_VERSION = "log-triage@1.4.0"
-TRIAGE_PROMPT_TEXT = "..."  # the prompt the agent uses
-PROMPT_VERSION = hashlib.sha256(TRIAGE_PROMPT_TEXT.encode()).hexdigest()[:12]
+AGENT_VERSION = "log-triage@0.2.0"
 
 
-def emit_triage_result(event: Event, ctx: RunnerContext) -> None:
-    response = ChatResponseEvent.from_event(event)
-    if response.is_failed:
-        ...  # see page 3: send to a dead-letter output instead of raising
-        return
-    result = response.response
-    usage = result.usage
-    ctx.send_event(OutputEvent(output={
-        "source": ctx.sensory_memory.get("source"),  # stored by the input action
-        "verdict": result.text,                       # parse and validate this; see page 2
+PROMPT_VERSION = hashlib.sha256(TRIAGE_PROMPT.encode()).hexdigest()[:12]
+
+
+def result_record(
+    record: dict,
+    verdict: Verdict,
+    label: str,
+    decided_by: str,
+    model: str | None = None,
+    input_tokens: int | None = None,
+    output_tokens: int | None = None,
+    incident_id: str | None = None,
+) -> dict:
+    return {
+        "kind": "result",
+        "record_id": record["id"],
+        "source": record["source"],
+        "event_time": record["ts"],
+        "label": label,
+        "model_label": verdict.label if decided_by == "model" else None,
+        "overridden_by_rule": decided_by == "model" and label != verdict.label,
+        "known_issue_id": verdict.known_issue_id,
+        "known_issue_status": verdict.known_issue_status,
+        "reason": verdict.reason[:300],
+        "decided_by": decided_by,  # model | rule | budget
+        "incident_id": incident_id,
         "agent_version": AGENT_VERSION,
         "prompt_version": PROMPT_VERSION,
-        "model": result.model,
-        "input_tokens": usage.prompt_tokens if usage else None,
-        "output_tokens": usage.completion_tokens if usage else None,
-    }))
+        "model": model,
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
+    }
 ```
 
-The input action stores what the result action needs (the source, the record's id) in **sensory
-memory**, which is cleared at the end of each run.
+The result action fills in the model and tokens from the response, and the input action stores
+what the result action needs (the record's id, source and time) in **sensory memory**, which is
+cleared at the end of each run (see `emit_triage_result` in
+[actions.py](../../flink-agents/python/src/log_triage/actions.py)). One output from a run on
+Kubernetes, read from the `triage-results` topic:
+
+```json
+{
+ "kind": "result",
+ "record_id": "r1",
+ "source": "payments-api",
+ "event_time": "2026-12-08T09:00:00+00:00",
+ "label": "alert",
+ "model_label": "alert",
+ "overridden_by_rule": false,
+ "known_issue_id": "KI-101",
+ "known_issue_status": "found",
+ "reason": "This is a known issue with the payments-api source where a PSP gateway timeout is reported. The provider has acknowledged the issue and it is being tracked.",
+ "decided_by": "model",
+ "incident_id": null,
+ "agent_version": "log-triage@0.2.0",
+ "prompt_version": "55caabb8e7db",
+ "model": "qwen3:1.7b",
+ "input_tokens": 103,
+ "output_tokens": 67
+}
+```
 
 **PydanticAI.** `result.output` is the typed answer, `result.response.model_name` the model and
-`result.usage` the tokens:
+`result.usage` the tokens. From the PydanticAI project (`MODEL=test uv run python -m
+lessons.production` runs it offline):
 
+<!-- excerpt: ../../pydantic-ai-tutorial/lessons/production.py#PROMPT_VERSION,stamped_triage -->
 ```python
-result = await triage_agent.run(prompt)
-record = {
-    "verdict": result.output.model_dump(),
-    "prompt_version": PROMPT_VERSION,
-    "model": result.response.model_name,
-    "input_tokens": result.usage.input_tokens,
-    "output_tokens": result.usage.output_tokens,
-}
+PROMPT_VERSION = hashlib.sha256(INSTRUCTIONS.encode()).hexdigest()[:12]
+
+
+async def stamped_triage(message: str) -> dict:
+    """The answer, plus what produced it: store this, not just the answer."""
+    result = await triage_agent.run(message)
+    return {
+        "triage": result.output.model_dump(),
+        "prompt_version": PROMPT_VERSION,
+        "model": result.response.model_name,
+        "input_tokens": result.usage.input_tokens,
+        "output_tokens": result.usage.output_tokens,
+    }
 ```
 
 ---
@@ -155,37 +197,71 @@ Flink Agents 0.4 only accepts memory values made of `None`, `bool`, `int`, `floa
 protects you from the worst case (pickled Python objects that can't be restored), but the
 *meaning* of the data can still change: a renamed field, a list that becomes a summary.
 
-Put a version in what you store, and upgrade it when you read:
+Put a version in what you store, and upgrade it when you read. The example's per-source history
+is at version 2; version 1 stored a plain list of labels:
 
+<!-- excerpt: ../../flink-agents/python/src/log_triage/triage_logic.py#HISTORY_VERSION,HISTORY_MAX_ENTRIES,load_history,remember -->
 ```python
 HISTORY_VERSION = 2
 
 
-def load_history(ctx) -> dict:
-    stored = ctx.short_term_memory.get("history")
+HISTORY_MAX_ENTRIES = 20
+
+
+def load_history(stored: Any) -> dict:
+    """Read the stored history, upgrading older formats.
+
+    v1 (an earlier release of this example) stored a plain list of labels.
+    v2 stores entries with event time, label and known issue id.
+    """
     if stored is None:
-        return {"v": HISTORY_VERSION, "recent": [], "summary": ""}
-    if stored.get("v", 1) == 1:  # v1 kept only a list of messages
-        return {"v": HISTORY_VERSION, "recent": stored["messages"][-10:], "summary": ""}
-    return stored
+        return {"v": HISTORY_VERSION, "recent": []}
+    if isinstance(stored, list):  # v1
+        return {"v": HISTORY_VERSION, "recent": [{"ts": None, "label": label, "issue": None} for label in stored]}
+    if stored.get("v") == HISTORY_VERSION:
+        return stored
+    raise ValueError(f"unknown history version: {stored.get('v')!r}")
 
 
-def save_history(ctx, history: dict) -> None:
-    ctx.short_term_memory.set("history", history)
+def remember(history: dict, ts: str | None, label: str, issue: str | None) -> dict:
+    """Append a derived fact (never raw record text) and keep the last N entries."""
+    entry = {"ts": event_time(ts).isoformat(), "label": label, "issue": issue}
+    recent = (history["recent"] + [entry])[-HISTORY_MAX_ENTRIES:]
+    return {"v": HISTORY_VERSION, "recent": recent}
 ```
 
 Readers must accept the previous version for as long as state written by it can exist. A TTL
 puts a limit on that.
 
-**TTL** (Flink Agents 0.3+), set on the agents environment:
+**TTL** (Flink Agents 0.3+), set on the agents environment together with the other execution
+options of the example:
 
+<!-- excerpt: ../../flink-agents/python/src/log_triage/config.py#configure -->
 ```python
-from flink_agents.api.core_options import AgentExecutionOptions, ShortTermMemoryTtlUpdate
+def configure(agents_env) -> None:
+    """Agent execution options from docs/production (pages 1, 3)."""
+    config = agents_env.get_config()
+    # Bound concurrent model calls so a local Ollama server isn't overwhelmed.
+    config.set(AgentExecutionOptions.NUM_ASYNC_THREADS, 2)
+    # Retry failed model calls: waits 1 s, then 2 s. The default is no retry.
+    config.set(AgentExecutionOptions.MAX_RETRIES, 2)
+    config.set(AgentExecutionOptions.RETRY_WAIT_INTERVAL, 1)
+    # Short-term memory expires 7 days after a source was last seen.
+    config.set(AgentExecutionOptions.SHORT_TERM_MEMORY_STATE_TTL_MS, 7 * 24 * 3600 * 1000)
+    config.set(
+        AgentExecutionOptions.SHORT_TERM_MEMORY_STATE_TTL_UPDATE_TYPE,
+        ShortTermMemoryTtlUpdate.ON_READ_AND_WRITE,
+    )
 
-config = agents_env.get_config()
-config.set(AgentExecutionOptions.SHORT_TERM_MEMORY_STATE_TTL_MS, 7 * 24 * 3600 * 1000)
-config.set(AgentExecutionOptions.SHORT_TERM_MEMORY_STATE_TTL_UPDATE_TYPE,
-           ShortTermMemoryTtlUpdate.ON_READ_AND_WRITE)
+    # Action state store: where durable execution records completed model and tool calls,
+    # so a recovery returns their stored results instead of calling again (pages 1, 3).
+    # Without one there is nothing to replay from. Enabled on the Kubernetes deployments.
+    bootstrap = os.environ.get("ACTION_STATE_KAFKA_BOOTSTRAP")
+    if bootstrap:
+        config.set(AgentConfigOptions.ACTION_STATE_STORE_BACKEND, "kafka")
+        config.set(AgentConfigOptions.KAFKA_BOOTSTRAP_SERVERS, bootstrap)
+        config.set(AgentConfigOptions.KAFKA_ACTION_STATE_TOPIC, os.environ["ACTION_STATE_TOPIC"])
+        config.set(AgentConfigOptions.KAFKA_ACTION_STATE_TOPIC_NUM_PARTITIONS, 1)
 ```
 
 With `ON_READ_AND_WRITE`, a key's memory expires 7 days after it was last used. With
@@ -195,8 +271,9 @@ With `ON_READ_AND_WRITE`, a key's memory expires 7 days after it was last used. 
 checkpoint:
 
 1. Stop the job with a savepoint. With the Flink Kubernetes Operator, set
-   `upgradeMode: savepoint` (or `last-state`) on the `FlinkDeployment`. This repository's
-   manifests use `upgradeMode: stateless`, which **discards all memory on every upgrade**.
+   `upgradeMode: savepoint` (or `last-state`) on the `FlinkDeployment`, as this repository's
+   [manifests](../../flink-agents/deploy/k8s/manifests/flink-python-api.yaml) do.
+   `upgradeMode: stateless` **discards all memory on every upgrade**.
 2. Deploy the new version, restoring from that savepoint.
 3. Check that memory survived: a key that had history before should still have it.
 

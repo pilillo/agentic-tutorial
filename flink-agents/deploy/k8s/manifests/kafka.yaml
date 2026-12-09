@@ -71,3 +71,14 @@ metadata:
 spec:
   partitions: 1
   replicas: 1
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: triage-dead-letter
+  namespace: log-triage
+  labels:
+    strimzi.io/cluster: kafka
+spec:
+  partitions: 1
+  replicas: 1

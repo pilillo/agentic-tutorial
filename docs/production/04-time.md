@@ -15,16 +15,20 @@ gives confident wrong answers.
 
 ## Where this example stands
 
-The log-triage scaffold uses **processing time only**. The sources are built with
-`WatermarkStrategy.no_watermarks()` ([runtime.py](../../flink-agents/python/src/log_triage/runtime.py)),
-and `LogRecord` has no timestamp ([types.py](../../flink-agents/python/src/log_triage/types.py)).
-That's fine while each record is triaged on its own. It stops being fine as soon as the agent
-reasons about history ("this source has failed 3 times recently") or the job is replayed.
+The log-triage example has two shapes:
 
-Also: [produce.sh](../../flink-agents/deploy/k8s/produce.sh) sends records **without a Kafka
-key**. Records from the same source can land in different partitions, and Flink then reads them
-in no particular order relative to each other. Per-source ordering starts at the producer: key
-the Kafka record by `source`.
+- **The per-record apps** (Python API, YAML, Java) read without watermarks: each record is
+  triaged when it arrives. But every record carries its own `ts`
+  ([types.py](../../flink-agents/python/src/log_triage/types.py)), and the agent reasons with it:
+  the prompt shows the record's time, memory stores event times, and "alerts in the last 10
+  minutes" is computed against the record's time, not the clock.
+- **The windowed app** ([windowed_app/main.py](../../flink-agents/python/src/log_triage/windowed_app/main.py))
+  uses event time with watermarks, and aggregates before the agent
+  ([below](#aggregate-before-the-agent)).
+
+[produce.sh](../../flink-agents/deploy/k8s/produce.sh) keys every Kafka record by its `source`.
+Without a key, records from the same source land in different partitions, and Flink reads them in
+no particular order relative to each other. Per-source ordering starts at the producer.
 
 ---
 
@@ -57,18 +61,33 @@ should:
 - **Do the arithmetic in code.** Compute "3 errors in the last 10 minutes" in code and pass the
   result. Don't ask the model to count timestamps.
 
+The example's history summary, which goes into the `<history>` section of the user message:
+
+<!-- excerpt: ../../flink-agents/python/src/log_triage/triage_logic.py#event_time,summarise_history -->
 ```python
-from datetime import datetime, timedelta
+def event_time(ts: str | None) -> datetime:
+    """The record's own timestamp (ISO 8601). Falls back to processing time without one."""
+    if ts:
+        parsed = datetime.fromisoformat(ts)
+        return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    return datetime.now(timezone.utc)
 
 
-def recent_context(history: list[dict], event_time: datetime) -> str:
-    window_start = event_time - timedelta(minutes=10)
-    recent = [h for h in history if datetime.fromisoformat(h["ts"]) >= window_start]
-    errors = sum(1 for h in recent if h["label"] == "alert")
-    return (
-        f"Time of this record: {event_time.isoformat()}\n"
-        f"Alerts from this source in the 10 minutes before it: {errors}"
-    )
+def summarise_history(history: dict, ts: str | None, minutes: int = 10) -> str:
+    """Facts computed in code, so the model doesn't do time arithmetic (page 4)."""
+    now = event_time(ts)
+    start = now - timedelta(minutes=minutes)
+    recent = [
+        h for h in history["recent"] if h["ts"] and start <= datetime.fromisoformat(h["ts"]) <= now
+    ]
+    alerts = sum(1 for h in recent if h["label"] == "alert")
+    last = history["recent"][-1] if history["recent"] else None
+    lines = [f"Alerts from this source in the {minutes} minutes before this record: {alerts}"]
+    if last:
+        lines.append(f"Previous verdict for this source: {last['label']} at {last['ts']}")
+    else:
+        lines.append("No previous records from this source.")
+    return "\n".join(lines)
 ```
 
 For service agents the same applies with the real clock. In [lesson 9](../../pydantic-ai-tutorial/docs/09-extraction.md)
@@ -82,29 +101,26 @@ today's date**. The fix there is the same: extract the phrase, convert it in cod
 To use event time, the job needs a timestamp per record and a **watermark**: Flink's estimate that
 no events older than a given time are still to come.
 
-1. Add a timestamp to `LogRecord` (the time the log line was written).
-2. Replace `no_watermarks()` with a bounded-out-of-orderness strategy: "events can arrive up to
-   30 seconds out of order".
-3. Decide what happens to events later than that (below).
+1. A timestamp per record: `LogRecord.ts`, the time the log line was written.
+2. A watermark strategy instead of `no_watermarks()`: "events can arrive up to 30 seconds out of
+   order".
+3. A decision about events later than that (below).
 
-A sketch with PyFlink 2.3 (check the types against your version):
+From the windowed app:
 
+<!-- excerpt: ../../flink-agents/python/src/log_triage/windowed_app/main.py#RecordTime -->
 ```python
-from pyflink.common import Duration, WatermarkStrategy
-from pyflink.common.watermark_strategy import TimestampAssigner
-
-
 class RecordTime(TimestampAssigner):
+    """Event time: when the log line was written, not when Flink reads it."""
+
     def extract_timestamp(self, value, record_timestamp) -> int:
-        return parse_epoch_millis(value)  # from the record's own timestamp field
-
-
-strategy = (
-    WatermarkStrategy.for_bounded_out_of_orderness(Duration.of_seconds(30))
-    .with_timestamp_assigner(RecordTime())
-    .with_idleness(Duration.of_minutes(1))  # a quiet partition shouldn't hold back time
-)
+        return int(logic.event_time(value.ts).timestamp() * 1000)
 ```
+
+The strategy is built in `main()` (excerpted in full [below](#aggregate-before-the-agent)).
+**The order of the calls matters in PyFlink 2.3:** `with_idleness()` after
+`with_timestamp_assigner()` silently drops the assigner, and the window operator then fails with
+`Record has Java Long.MIN_VALUE timestamp`. Call `with_idleness()` first.
 
 **Watermarks and slow model calls.** The 0.4 agent operator holds back watermarks until the
 records before them have finished their runs. Event time after the agent therefore moves only as
@@ -144,20 +160,104 @@ flowchart LR
 - The prompt contains facts computed in code (counts, new error types, first and last
   timestamps) plus a few example lines, instead of one raw line without context.
 
-A sketch of the window stage in PyFlink (the aggregation itself is ordinary Flink code):
+The window stage summarises in code ([windowing.py](../../flink-agents/python/src/log_triage/windowing.py))
+and turns each unusual window into one record for the agent:
 
+<!-- excerpt: ../../flink-agents/python/src/log_triage/windowing.py#MIN_ERRORS,summarise,looks_unusual,as_record -->
 ```python
-from pyflink.common.time import Time
-from pyflink.datastream.window import TumblingEventTimeWindows
+MIN_ERRORS = 3  # a window with fewer errors than this (and nothing critical) is not sent
 
-summaries = (
-    records
-    .key_by(lambda r: r.source)
-    .window(TumblingEventTimeWindows.of(Time.minutes(1)))
-    .process(SummariseWindow())  # count, distinct templates, a few example lines
-    .filter(looks_unusual)       # rules: new template, error rate above baseline
-)
-# summaries, not raw records, are what the agent reads
+
+def summarise(source: str, start_ms: int, end_ms: int, records: list[LogRecord]) -> dict:
+    errors = [r for r in records if r.message.startswith(ERROR_LEVELS) or logic.is_critical(r.message)]
+    templates = Counter(template(r.message) for r in errors)
+    return {
+        "source": source,
+        "window_start": datetime.fromtimestamp(start_ms / 1000, timezone.utc).isoformat(),
+        "window_end": datetime.fromtimestamp(end_ms / 1000, timezone.utc).isoformat(),
+        "records": len(records),
+        "errors": len(errors),
+        "critical": any(logic.is_critical(r.message) for r in records),
+        "top_error_templates": templates.most_common(EXAMPLES),
+        "examples": [r.message for r in errors[:EXAMPLES]],
+    }
+
+
+def looks_unusual(summary: dict) -> bool:
+    return summary["critical"] or summary["errors"] >= MIN_ERRORS
+
+
+def as_record(summary: dict) -> LogRecord:
+    """The summary as the record the agent triages: facts computed in code, then examples."""
+    lines = [
+        f"WINDOW SUMMARY {summary['window_start']} to {summary['window_end']}: "
+        f"{summary['records']} records, {summary['errors']} errors.",
+        "Most frequent error templates: "
+        + "; ".join(f"{count}x {tpl}" for tpl, count in summary["top_error_templates"]),
+        "Examples:",
+        *summary["examples"],
+    ]
+    return LogRecord(
+        source=summary["source"],
+        message="\n".join(lines),
+        ts=summary["window_end"],
+        id=f"{summary['source']}@{summary['window_start']}",
+    )
+```
+
+The job wires it between the source and the same `LogTriageAgent` the per-record apps use:
+
+<!-- excerpt: ../../flink-agents/python/src/log_triage/windowed_app/main.py#Summarise,main -->
+```python
+class Summarise(ProcessWindowFunction):
+    def process(self, key, context, elements):
+        window = context.window()
+        yield windowing.summarise(key, window.start, window.end, list(elements))
+
+
+def main() -> None:
+    args = parse_args("Windowed log-triage agent")
+    export_defaults()
+
+    env = stream_env()
+    add_connector_jars(env, args)
+    agents_env = AgentsExecutionEnvironment.get_execution_environment(env)
+    configure(agents_env)
+
+    # Order matters in PyFlink 2.3: with_idleness() after with_timestamp_assigner() drops
+    # the assigner, and the window then fails with "Record has Java Long.MIN_VALUE timestamp".
+    watermarks = (
+        WatermarkStrategy.for_bounded_out_of_orderness(Duration.of_seconds(30))
+        .with_idleness(Duration.of_minutes(1))  # a quiet partition must not hold back time
+        .with_timestamp_assigner(RecordTime())
+    )
+    window_records = (
+        log_records(env, args)
+        .assign_timestamps_and_watermarks(watermarks)
+        .key_by(lambda r: r.source)
+        .window(TumblingEventTimeWindows.of(Time.minutes(1)))
+        .process(Summarise())
+        .filter(windowing.looks_unusual)
+        .map(windowing.as_record)
+    )
+
+    results = (
+        agents_env.from_datastream(input=window_records, key_selector=lambda r: r.source)
+        .apply(LogTriageAgent())
+        .to_datastream()
+    )
+    write_results(results, args)
+    agents_env.execute("log-triage (windowed)")
+```
+
+**A run** (`uv run python -m log_triage.windowed_app.main --input sample_burst.jsonl`):
+[sample_burst.jsonl](../../flink-agents/python/sample_burst.jsonl) has 96 records from 3 sources
+over 3 minutes, with a database outage in `orders` during the second minute. They became 9
+windows, of which 1 was unusual, so **1 model call** instead of 96:
+
+```json
+{"kind": "result", "record_id": "orders@2026-12-08T09:01:00+00:00", "label": "alert",
+ "decided_by": "model", "known_issue_status": "not_found", "incident_id": "INC-2c166466"}
 ```
 
 The agent's short-term memory then holds per-source history at the right granularity: one entry

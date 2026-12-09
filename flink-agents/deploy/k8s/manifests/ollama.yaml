@@ -1,8 +1,8 @@
 # Ollama chat-model server for the log-triage agents.
 # In-cluster endpoint: http://ollama.log-triage.svc.cluster.local:11434
 #
-# No model is pulled here (the model is a TODO_REQUIRED_MODEL choice). After choosing one:
-#   kubectl -n log-triage exec deploy/ollama -- ollama pull <model>
+# up.sh pulls the agents' model (qwen3:1.7b) into the ollama-models volume:
+#   kubectl -n log-triage exec deploy/ollama -- ollama pull qwen3:1.7b
 # The kind cluster is CPU-only; on a GPU cluster add a GPU resource limit and node selector.
 apiVersion: v1
 kind: PersistentVolumeClaim

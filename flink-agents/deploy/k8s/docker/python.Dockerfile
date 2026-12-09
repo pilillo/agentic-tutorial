@@ -15,7 +15,11 @@ COPY --from=ghcr.io/astral-sh/uv:0.8.15 /uv /usr/local/bin/uv
 
 # Same interpreter as the local playground (.python-version = 3.11.10), installed by uv,
 # and the exact dependency set from uv.lock.
-ENV UV_PYTHON_INSTALL_DIR=/opt/python \
+# pyproject.toml sets python-preference = "only-system" (uv's standalone CPython makes the
+# Pemja JVM die on macOS). The Flink base image has no Python 3.11, so the image allows
+# uv's managed build; the Kubernetes runs of all apps use it.
+ENV UV_PYTHON_PREFERENCE=managed \
+    UV_PYTHON_INSTALL_DIR=/opt/python \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \

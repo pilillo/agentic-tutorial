@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.flink.agents.api.AgentsExecutionEnvironment;
 import org.apache.flink.agents.api.agents.AgentExecutionOptions;
 import org.apache.flink.agents.api.agents.ShortTermMemoryTtlUpdate;
+import org.apache.flink.agents.api.configuration.AgentConfigOptions;
 import org.apache.flink.api.common.eventtime.WatermarkStrategy;
 import org.apache.flink.api.common.serialization.SimpleStringSchema;
 import org.apache.flink.api.common.typeinfo.TypeInformation;
@@ -61,6 +62,15 @@ public class Main {
         agentsEnv.getConfig().set(
                 AgentExecutionOptions.SHORT_TERM_MEMORY_STATE_TTL_UPDATE_TYPE,
                 ShortTermMemoryTtlUpdate.ON_READ_AND_WRITE);
+        // Action state store for durable execution (see python/src/log_triage/config.py).
+        String actionStateBootstrap = System.getenv("ACTION_STATE_KAFKA_BOOTSTRAP");
+        if (actionStateBootstrap != null && !actionStateBootstrap.isEmpty()) {
+            agentsEnv.getConfig().set(AgentConfigOptions.ACTION_STATE_STORE_BACKEND, "kafka");
+            agentsEnv.getConfig().set(AgentConfigOptions.KAFKA_BOOTSTRAP_SERVERS, actionStateBootstrap);
+            agentsEnv.getConfig().set(
+                    AgentConfigOptions.KAFKA_ACTION_STATE_TOPIC, System.getenv("ACTION_STATE_TOPIC"));
+            agentsEnv.getConfig().set(AgentConfigOptions.KAFKA_ACTION_STATE_TOPIC_NUM_PARTITIONS, 1);
+        }
 
         DataStream<LogRecord> records =
                 kafkaBootstrap != null
