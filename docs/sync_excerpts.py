@@ -13,6 +13,9 @@ the current source of those names.
 
     python3 docs/sync_excerpts.py           # rewrite the blocks
     python3 docs/sync_excerpts.py --check   # exit 1 if any block is out of date (used by tests)
+    python3 docs/sync_excerpts.py --check langgraph/docs   # another folder of pages
+
+With no folder given it scans the repository's docs/ and each project's docs/.
 
 Standard library only, so it runs with any Python 3.9+.
 """
@@ -68,9 +71,13 @@ def _source(path: Path, names: list[str]) -> str:
     return "\n\n\n".join(chunks) + "\n"
 
 
-def sync(check: bool) -> int:
+DEFAULT_FOLDERS = [DOCS] + [DOCS.parent / p / "docs" for p in ("pydantic-ai", "flink-agents", "langgraph")]
+
+
+def sync(check: bool, folders: list[Path]) -> int:
     stale = []
-    for page in sorted(DOCS.rglob("*.md")):
+    pages = sorted(page for folder in folders if folder.is_dir() for page in folder.rglob("*.md"))
+    for page in pages:
         text = page.read_text()
 
         def replace(match: re.Match) -> str:
@@ -83,7 +90,7 @@ def sync(check: bool) -> int:
 
         updated = MARKER.sub(replace, text)
         if updated != text:
-            stale.append(page.relative_to(DOCS))
+            stale.append(page.relative_to(DOCS.parent))
             if not check:
                 page.write_text(updated)
     if stale:
@@ -93,4 +100,5 @@ def sync(check: bool) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(sync(check="--check" in sys.argv))
+    folders = [Path(arg).resolve() for arg in sys.argv[1:] if not arg.startswith("--")]
+    sys.exit(sync(check="--check" in sys.argv, folders=folders or DEFAULT_FOLDERS))
