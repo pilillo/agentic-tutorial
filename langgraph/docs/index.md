@@ -53,3 +53,13 @@ job, and the resolutions this workflow writes are read by the
 **Putting it together**
 
 15. [The incident-response workflow](15-incident-response.md): the pipeline's second stage
+
+## About the output shown
+
+Every output on these pages comes from a real run of the lesson's code, with the model shown at
+the top of the output (`qwen3:1.7b` on Ollama, at temperature 0). The runs were recorded on a
+laptop CPU. **A rerun gives different model text, and sometimes different decisions**: even at
+temperature 0, the numbers differ slightly between machines and between CPU and GPU, and a
+small model's choices flip on such differences. On 9 December 2026 every lesson was run again
+on a GPU machine. All of them ran; where the second run taught something the first didn't, the
+page says so. Read an output as one sample, and the text around it for what to expect.

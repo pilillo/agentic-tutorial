@@ -78,6 +78,11 @@ wrong rollback. The injected log line never reaches the model.
   (the context has deploys, error rate and runbook), so "unknown" is an honest answer. The
   [capstone](15-incident-response.md) adds the database status, and the same model then
   diagnoses `dependency_down` correctly.
+- **`unknown` even when the summary knows.** In a run on a GPU machine, the model labelled the
+  OutOfMemoryError `unknown`, while its own summary said "the most likely cause is a batch-size
+  change". The label routes, not the summary, so the incident went to a human. That's safe, but
+  it shows why [lesson 7](07-human-in-the-loop.md) lets a rule decide the cases the facts
+  already settle.
 - **The guard is a keyword list**, so it's easy to word around. It's a cheap first filter,
   not a defence: the real defences are that the model can't act ([lesson 7](07-human-in-the-loop.md))
   and the delimiting in the prompt. The Flink job uses the same markers

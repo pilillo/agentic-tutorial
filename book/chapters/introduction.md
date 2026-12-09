@@ -13,7 +13,8 @@ a framework. It covers three, each with a different idea of what an agent is:
 All three are taught the same way, one component per chapter. Each chapter is a lesson with
 runnable code: the idea, the key code, the output of a real run, what goes wrong, and things
 to try. The outputs are from real runs on a laptop with a small local model (`qwen3:1.7b` on
-Ollama), including the failures. A small model makes the weak points easy to see.
+Ollama), including the failures. A small model makes the weak points easy to see. Each output is one
+sample: rerun a lesson and the model's text changes, and sometimes its decisions do too.
 
 ## How the book is organized
 

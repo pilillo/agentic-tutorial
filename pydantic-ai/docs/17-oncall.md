@@ -130,8 +130,10 @@ That was the better of two runs. **The second run, same code and model, answered
 call in any turn, and all four questions ended in `(no grounded answer: Exceeded maximum output
 retries (2))`. The validator did its job (nothing ungrounded reached the user), but the
 assistant was useless that time. On a 1.7B model, this agent is not reliable from one run to
-the next; [lesson 16](16-evals.md)'s approach (score it on many runs) is how to measure it,
-and a larger model is the obvious fix.
+the next. [Lesson 18](../../docs/evaluation/01-observability.md) traces it, and
+[lesson 19](../../docs/evaluation/02-error-analysis.md) measures it on 24 questions: no answer
+in 11 of them, all from replies that failed the answer's structure. Letting the model answer in
+plain text, with code deriving the cited ids, brought that down to 3.
 
 In the first run, the first two answers are right and come from the records: both orders incidents, the failover,
 and who approved it (dana, the approver recorded by the LangGraph stage). The third resists the

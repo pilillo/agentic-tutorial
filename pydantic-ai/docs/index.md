@@ -64,4 +64,6 @@ explains it: the concept, the key code, real output, what goes wrong, and exerci
 Every output on these pages comes from a real run, labelled with the model that produced it.
 Most were run on `qwen2.5-coder:1.5b-instruct`, a tiny model on a laptop CPU, which is
 useful because it makes the typical failures easy to see. A larger model makes fewer mistakes,
-but the same kinds.
+but the same kinds. On 9 December 2026 every lesson was run again with `qwen3:1.7b` on a GPU
+machine: all of them ran, and the text differed, as it does from run to run. Read an output as
+one sample.

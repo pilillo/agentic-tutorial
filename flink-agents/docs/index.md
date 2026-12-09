@@ -54,3 +54,13 @@ Flink Agents 0.4.0 also has **subagents**, **decision models** and runtime **ski
 in the installed package (`flink_agents/examples/` and `flink_agents/e2e_tests/`). The skills'
 `bash` tool runs commands on the TaskManager with only an allowlist: see
 [production page 7](../../docs/production/07-shared-tools.md) before enabling it.
+
+## About the output shown
+
+Every output on these pages comes from a real run of the lesson's code, with the model shown at
+the top of the output (`qwen3:1.7b` on Ollama, at temperature 0). The runs were recorded on a
+laptop CPU. **A rerun gives different model text, and sometimes different decisions**: even at
+temperature 0, the numbers differ slightly between machines and between CPU and GPU, and a
+small model's choices flip on such differences. On 9 December 2026 every lesson was run again
+on a GPU machine. All of them ran; where the second run taught something the first didn't, the
+page says so. Read an output as one sample, and the text around it for what to expect.

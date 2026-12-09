@@ -95,6 +95,10 @@ What it shows:
   questions; the others called no tools. Here it told the engineer that nothing was done about the
   database incident, which is false: the failover was executed and approved by dana. The validator
   let it through, because "the records don't cover it" is always allowed. The guide discusses fixes.
+- **A second run, on a GPU machine,** took 69 seconds instead of 8 minutes. Stages 1 and 2 made
+  the same decisions again: rule, `unknown`, failover approved by dana. Stage 3 was weak in a
+  new way: two answers were raw JSON lists of ids, and two never passed the validator. The
+  [evaluation chapters](evaluation/02-error-analysis.md) measure this stage and improve it.
 - **Rules held where the model didn't.** Everything a person or a system relies on (which
   incidents exist, what was executed, who approved it) was decided or checked in code. Every
   model answer that went wrong was in the parts left to the model.
