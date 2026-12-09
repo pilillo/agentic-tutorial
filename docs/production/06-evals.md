@@ -17,7 +17,7 @@ give.
 | Model | none: scripted or fake | the real one |
 | Result | pass or fail, deterministic | a score that varies between runs |
 | When | every commit | every prompt or model change, and regularly |
-| Here | [lesson 8](../../pydantic-ai-tutorial/docs/08-testing.md) (`TestModel`, `FunctionModel`); Flink: the [scaffold tests](../../flink-agents/python/tests/test_scaffold.py) | [lesson 16](../../pydantic-ai-tutorial/docs/16-evals.md) (`pydantic_evals`) |
+| Here | [lesson 8](../../pydantic-ai/docs/08-testing.md) (`TestModel`, `FunctionModel`); Flink: the [scaffold tests](../../flink-agents/python/tests/test_scaffold.py) | [lesson 16](../../pydantic-ai/docs/16-evals.md) (`pydantic_evals`) |
 
 **Make the stream agent's logic testable outside Flink.** Keep the actions thin, and put the
 decisions in plain functions: building the messages, parsing and validating the answer, the

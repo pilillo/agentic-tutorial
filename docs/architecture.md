@@ -1,13 +1,13 @@
 # Agent architectures: stateless, stateful, and what frameworks really give you
 
 The two tracks in this repository build agents in two very different ways. A
-[PydanticAI](../pydantic-ai-tutorial/README.md) agent is a function you call from your service: it keeps
+[PydanticAI](../pydantic-ai/README.md) agent is a function you call from your service: it keeps
 nothing between calls. A [Flink Agents](../flink-agents/README.md) agent lives inside a streaming
 job and keeps its memory next to the code that uses it, split by key across a cluster.
 
 This page explains why that difference matters, what each kind of framework actually gives you,
 and which patterns combine them. For how a single PydanticAI agent is triggered, composed and
-scaled, see [Architectural patterns for agents](../pydantic-ai-tutorial/docs/architecture-patterns.md).
+scaled, see [Architectural patterns for agents](../pydantic-ai/docs/architecture-patterns.md).
 
 1. [Stateless and stateful agents](#1-stateless-and-stateful-agents)
 2. [Why Flink keeps state locally, and why RocksDB](#2-why-flink-keeps-state-locally-and-why-rocksdb)
@@ -113,7 +113,7 @@ heap, but it's easy for RocksDB on local SSDs.
 or rescaled worker doesn't have to download its state before it can start.
 
 **State is not forever.** Agent memory needs limits: keep the last N messages, summarise
-([lesson 13](../pydantic-ai-tutorial/docs/13-short-term-memory.md) shows the trade-off), and set a TTL so
+([lesson 13](../pydantic-ai/docs/13-short-term-memory.md) shows the trade-off), and set a TTL so
 idle keys expire. Flink Agents supports TTL on short-term memory since 0.3. TTL also helps with
 privacy: personal data in state is also in every checkpoint.
 
@@ -124,7 +124,7 @@ and may run again after a recovery. Flink Agents addresses part of this: an **ac
 (Kafka, or Fluss since 0.3) records completed actions, so they aren't executed again when the job
 recovers. A tool that sends an email or opens a ticket must still be idempotent. Use the event id
 as a deduplication key, exactly as in the
-[worker pattern](../pydantic-ai-tutorial/docs/architecture-patterns.md#2-the-decoupled-worker-pattern).
+[worker pattern](../pydantic-ai/docs/architecture-patterns.md#2-the-decoupled-worker-pattern).
 
 ---
 
@@ -152,7 +152,7 @@ Two things to notice:
 |---|---|---|---|
 | Within one run | the run's messages | graph state of the run | sensory memory |
 | Across runs, same conversation or key | `message_history` you store and reload | thread checkpoints (`thread_id`) | short-term memory: keyed state, with TTL |
-| Across conversations, long-term facts | your own store ([lesson 14](../pydantic-ai-tutorial/docs/14-long-term-memory.md)) | the `Store` interface | long-term memory backed by Mem0 (since 0.3) |
+| Across conversations, long-term facts | your own store ([lesson 14](../pydantic-ai/docs/14-long-term-memory.md)) | the `Store` interface | long-term memory backed by Mem0 (since 0.3) |
 
 ---
 
@@ -241,11 +241,11 @@ Most real systems combine more than one of these.
 
 **A. Request and response (stateless).** An API replica runs the agent while someone waits; the
 history is stored in a database. Chat, "summarise this", form filling.
-*Framework:* PydanticAI, LangGraph. ([lessons 1–8](../pydantic-ai-tutorial/README.md))
+*Framework:* PydanticAI, LangGraph. ([lessons 1–8](../pydantic-ai/README.md))
 
 **B. Queue and workers (stateless).** Jobs go into a queue and workers claim them. Email triage,
 document processing. *Framework:* PydanticAI or LangGraph workers, plus durable execution for long
-jobs. ([details](../pydantic-ai-tutorial/docs/architecture-patterns.md#2-the-decoupled-worker-pattern))
+jobs. ([details](../pydantic-ai/docs/architecture-patterns.md#2-the-decoupled-worker-pattern))
 
 **C. Long-running workflow (stateful per workflow).** Runs that pause for approvals or wait for
 days. *Framework:* LangGraph with a checkpointer, or Temporal or DBOS with either library.
@@ -273,7 +273,7 @@ agent stays stateless. This is CQRS applied to agents.
 
 **G. Cascade across paradigms.** A small model in the stream labels events; uncertain cases go to
 a queue where a larger model, or a person, decides.
-([Cascade](../pydantic-ai-tutorial/docs/architecture-patterns.md#cascade-small-model-first))
+([Cascade](../pydantic-ai/docs/architecture-patterns.md#cascade-small-model-first))
 
 ---
 

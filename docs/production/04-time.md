@@ -90,7 +90,7 @@ def summarise_history(history: dict, ts: str | None, minutes: int = 10) -> str:
     return "\n".join(lines)
 ```
 
-For service agents the same applies with the real clock. In [lesson 9](../../pydantic-ai-tutorial/docs/09-extraction.md)
+For service agents the same applies with the real clock. In [lesson 9](../../pydantic-ai/docs/09-extraction.md)
 a small model turned "next Friday" into a Saturday and then a Monday, **even though it was given
 today's date**. The fix there is the same: extract the phrase, convert it in code.
 
@@ -274,7 +274,7 @@ time problems there are different:
 - **Stored conversations are resumed later.** "Tomorrow" in a message from last week means a
   specific date. Store timestamps with messages, and resolve relative dates when they're said.
 - **Queued jobs run later than they were submitted.** A job from the worker queue
-  ([worker pattern](../../pydantic-ai-tutorial/docs/architecture-patterns.md#2-the-decoupled-worker-pattern))
+  ([worker pattern](../../pydantic-ai/docs/architecture-patterns.md#2-the-decoupled-worker-pattern))
   should carry its submission time, and the agent should be told both times.
 
 ---

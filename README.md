@@ -6,7 +6,7 @@ per framework. Both run on a local Ollama model, so you don't need an API key.
 
 | Track | Folder | When an agent runs | Status |
 |---|---|---|---|
-| PydanticAI | [pydantic-ai-tutorial/](pydantic-ai-tutorial/README.md) | a request, job or chat turn, in your own process | 16 lessons with guides and offline tests |
+| PydanticAI | [pydantic-ai/](pydantic-ai/README.md) | a request, job or chat turn, in your own process | 16 lessons with guides and offline tests |
 | Flink Agents | [flink-agents/](flink-agents/README.md) | every event of a stream (Kafka), spread across a Flink cluster | one log-triage agent in four apps (YAML, Python API, windowed, Java), with tests, evals and a Kubernetes deployment |
 
 **Start with PydanticAI.** It teaches the core ideas (tools, structured output, memory,
@@ -56,10 +56,10 @@ talks to.
 ## Layout
 
 ```text
-pydantic-ai-tutorial/  project 1: uv (Python ≥ 3.11); lessons/, docs/, tests/
-flink-agents/          project 2: python/ (uv, Python < 3.13, needs a JDK), java/ (Maven, JDK 17), deploy/k8s/ (kind)
-docs/                  architecture.md, production-concerns.md + production/ (7 pages): compare the two
-.claude/skills/        flink-agents-dev: Claude Code skill for writing Flink Agents code
+pydantic-ai/     project 1: uv (Python ≥ 3.11); lessons/, docs/, tests/
+flink-agents/    project 2: python/ (uv, Python < 3.13, needs a JDK), java/ (Maven, JDK 17), deploy/k8s/ (kind)
+docs/            architecture.md, production-concerns.md + production/ (7 pages): compare the two
+.claude/skills/  flink-agents-dev: Claude Code skill for writing Flink Agents code
 ```
 
 The two folders are **independent projects**. They share no code, dependencies or build: each has

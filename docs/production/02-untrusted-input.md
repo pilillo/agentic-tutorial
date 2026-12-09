@@ -131,9 +131,9 @@ def parse_verdict(structured_output: Any, text: str) -> Verdict:
         raise ValueError(f"answer is not a valid Verdict: {error}") from error
 ```
 
-**PydanticAI:** `output_type=Verdict` (lesson [2](../../pydantic-ai-tutorial/docs/02-structured-output.md)).
+**PydanticAI:** `output_type=Verdict` (lesson [2](../../pydantic-ai/docs/02-structured-output.md)).
 For small Ollama models, the lessons use `NativeOutput` so that the JSON is constrained by the
-server ([common.py](../../pydantic-ai-tutorial/lessons/common.py)).
+server ([common.py](../../pydantic-ai/lessons/common.py)).
 
 The Java Ollama setup in 0.4 has no native JSON format (nor a temperature setting): the Java
 example asks for JSON in the prompt and validates it the same way (`TriageLogic.parseVerdict`).
@@ -203,7 +203,7 @@ review, but only rules can clear a flagged one.
 - **Budget tool calls per run.** A run that makes 20 tool calls for one log line is a bug or an
   attack.
 
-PydanticAI has hooks for all of this ([lesson 12](../../pydantic-ai-tutorial/docs/12-tool-permissions.md)):
+PydanticAI has hooks for all of this ([lesson 12](../../pydantic-ai/docs/12-tool-permissions.md)):
 `prepare=` hides tools by role, a `before_tool_execute` hook can refuse a call with
 `SkipToolExecution`, and `ApprovalRequired` pauses a run until a person decides.
 
@@ -220,7 +220,7 @@ Memory turns a one-off injection into a lasting one.
 - **Never feed summaries of untrusted text back in as instructions.** If memory is summarised by a
   model, the summary goes in the data section of the prompt, like the event.
 
-[Lesson 14](../../pydantic-ai-tutorial/docs/14-long-term-memory.md) shows a poisoning attempt on
+[Lesson 14](../../pydantic-ai/docs/14-long-term-memory.md) shows a poisoning attempt on
 long-term memory and the checks that stop it.
 
 ### 7. Watch for it
@@ -241,7 +241,7 @@ long-term memory and the checks that stop it.
 | Who sees the output first | usually a person | usually another system |
 | Volume an attacker can send | limited by your API's rate limits | whatever the source accepts |
 | Lasting effect | per conversation | per key, for as long as memory lasts |
-| Main defences | input guardrails ([lesson 11](../../pydantic-ai-tutorial/docs/11-guardrails.md)), approval for actions | code-first decisions, constrained output, asymmetric rules, no tools with consequences |
+| Main defences | input guardrails ([lesson 11](../../pydantic-ai/docs/11-guardrails.md)), approval for actions | code-first decisions, constrained output, asymmetric rules, no tools with consequences |
 
 ---
 

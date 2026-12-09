@@ -54,7 +54,7 @@ def _count(ctx: RunnerContext, name: str) -> None:
 PydanticAI emits **OpenTelemetry** spans for each run, model request and tool call, with token
 counts. Send them to Logfire (`logfire.instrument_pydantic_ai()`) or any OpenTelemetry backend.
 Per-run usage is in `result.usage`, and `UsageLimits` stops a run that goes over a limit
-([lesson 7](../../pydantic-ai-tutorial/docs/07-multi-agent.md)).
+([lesson 7](../../pydantic-ai/docs/07-multi-agent.md)).
 
 ---
 
@@ -117,7 +117,7 @@ effective first:
 |---|---|---|
 | **Send fewer events to the model** | 10× to 1000× | rules, deduplication, windowed aggregation ([page 4](04-time.md#aggregate-before-the-agent)) |
 | **A smaller model for most cases** | 5× to 50× per call | a cascade: the small model first, the large one for uncertain cases ([patterns](../architecture.md#6-typical-patterns)) |
-| **Shorter prompts** | proportional | bounded memory, summaries instead of raw history ([lesson 13](../../pydantic-ai-tutorial/docs/13-short-term-memory.md)) |
+| **Shorter prompts** | proportional | bounded memory, summaries instead of raw history ([lesson 13](../../pydantic-ai/docs/13-short-term-memory.md)) |
 | **Fewer tool round trips** | proportional | precompute context in the stream instead of looking it up through tools |
 | **Prompt caching** | large discount on repeated prefixes | a stable system prompt first, variable content last |
 | **Batch APIs** | about half price, results later | for backfills and non-urgent work |

@@ -4,7 +4,7 @@
 These pages cover what goes wrong once an agent runs unattended on real traffic. Most of it
 applies to both projects in this repository. Each page says where stream agents
 ([flink-agents](../flink-agents/README.md)) and service agents
-([pydantic-ai-tutorial](../pydantic-ai-tutorial/README.md)) differ, shows code for both, and ends
+([pydantic-ai](../pydantic-ai/README.md)) differ, shows code for both, and ends
 with a checklist.
 
 The Flink Agents details are checked against the installed **0.4.0** package and the PydanticAI

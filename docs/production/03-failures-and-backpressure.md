@@ -182,7 +182,7 @@ If yes, dead-letter it. If no, fail loudly.
 
 A queue gives each job its own retry count: a failed job goes back to the queue, and after N
 attempts it moves to the dead-letter queue. One bad job never blocks others
-([worker pattern](../../pydantic-ai-tutorial/docs/architecture-patterns.md#2-the-decoupled-worker-pattern)).
+([worker pattern](../../pydantic-ai/docs/architecture-patterns.md#2-the-decoupled-worker-pattern)).
 
 ---
 
@@ -191,7 +191,7 @@ attempts it moves to the dead-letter queue. One bad job never blocks others
 | Error | Type | Action |
 |---|---|---|
 | rate limit (429), timeout, 5xx, connection reset | transient | retry with backoff; Flink Agents: `max-retries`, `retry-wait-interval` |
-| output doesn't match the schema | sometimes transient | one retry with the validation error in the prompt (PydanticAI does this: [lesson 5](../../pydantic-ai-tutorial/docs/05-retries-and-validation.md)); then dead-letter |
+| output doesn't match the schema | sometimes transient | one retry with the validation error in the prompt (PydanticAI does this: [lesson 5](../../pydantic-ai/docs/05-retries-and-validation.md)); then dead-letter |
 | malformed record, missing field | permanent | dead-letter immediately |
 | content refused by the model | permanent for this prompt | dead-letter; review |
 | authentication, unknown model | configuration | fail the job, alert |

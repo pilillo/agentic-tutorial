@@ -113,7 +113,7 @@ Kubernetes, read from the `triage-results` topic:
 `result.usage` the tokens. From the PydanticAI project (`MODEL=test uv run python -m
 lessons.production` runs it offline):
 
-<!-- excerpt: ../../pydantic-ai-tutorial/lessons/production.py#PROMPT_VERSION,stamped_triage -->
+<!-- excerpt: ../../pydantic-ai/lessons/production.py#PROMPT_VERSION,stamped_triage -->
 ```python
 PROMPT_VERSION = hashlib.sha256(INSTRUCTIONS.encode()).hexdigest()[:12]
 

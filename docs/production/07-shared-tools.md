@@ -139,7 +139,7 @@ other agents consult. Agent-to-agent protocols such as A2A expose an agent as a 
 its own model, memory and permissions.
 
 - For a chat assistant, this is delegation across a network
-  ([lesson 7](../../pydantic-ai-tutorial/docs/07-multi-agent.md) does it in-process).
+  ([lesson 7](../../pydantic-ai/docs/07-multi-agent.md) does it in-process).
 - For a stream agent, calling another agent per event multiplies cost and latency. Prefer to
   call it asynchronously, from a queue of selected cases, outside the per-event path
   ([pattern E](../architecture.md#6-typical-patterns)).

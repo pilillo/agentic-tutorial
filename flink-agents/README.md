@@ -1,7 +1,7 @@
 # Flink Agents: log incident triage
 
 > Part of the [agentic tutorial](../README.md). New to agents? Start with the
-> [PydanticAI project](../pydantic-ai-tutorial/README.md). The [production guides](../docs/production-concerns.md)
+> [PydanticAI project](../pydantic-ai/README.md). The [production guides](../docs/production-concerns.md)
 > quote this project's code: every excerpt there is copied from the files here and checked by the tests.
 
 Apache Flink Agents **0.4.0** on Flink **2.3.0**. A stream of log records, keyed by their
