@@ -125,6 +125,33 @@ Two more things to know:
 - **Chunking matters.** One section per heading works for a short policy document. Long documents
   need smaller chunks with some overlap, and the chunk size affects quality more than the model does.
 
+## Where this lesson stops
+
+The lesson's retrieval is the simplest that works for one short document: one chunk per heading,
+vector search only, the top 3 sections as they come. Real collections need more, roughly in this
+order of payoff:
+
+- **A chunking strategy.** Split long documents by their structure (headings, paragraphs), with
+  some overlap, and keep each chunk's source and position as metadata. A common refinement indexes
+  small chunks for precise matching but passes the larger section around them to the model.
+- **Hybrid search.** Embeddings find text that *means* the same; they are weak on exact tokens:
+  incident ids, error codes, product names, version numbers. A keyword index (BM25) finds those.
+  Run both and merge the rankings, for example with reciprocal rank fusion
+  ([Cormack et al., 2009](https://dl.acm.org/doi/10.1145/1571941.1572114)).
+- **Reranking.** Retrieve more candidates than you need (say 20), then let a reranker, a model
+  that scores each question-passage pair together, keep the best few. It is slower per pair, and
+  much better at the final order than vector similarity.
+- **Filters and freshness.** Restrict the search by metadata (service, date, permissions) before
+  ranking, and re-index documents when they change, or old policies keep answering.
+- **Evaluate retrieval on its own.** Label which section answers each question, and measure how
+  often it is among the top k (recall at k) separately from the answer's quality. The diagnosis
+  above (did retrieval find the right section?) is that measurement done by hand; with a labelled
+  set it becomes a number you can track, as the [evaluation chapters](../../docs/evaluation/02-error-analysis.md)
+  do for answers.
+
+[Lesson 17](17-oncall.md) takes a different route that suits structured records: retrieval as a
+tool the agent calls, by id, as many times as it needs, instead of one search before the model.
+
 ## In the other frameworks
 
 - **LangGraph**: no lesson of its own; retrieval is a node that calls a retriever and writes the passages into the state.
