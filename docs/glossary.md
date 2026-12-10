@@ -29,7 +29,7 @@ the words the three frameworks use differently, or that mean something specific 
 | **Compaction** | replacing old parts of a context with a shorter summary, to fit the context window |
 | **Dead-letter queue** | where inputs that keep failing are moved, so the rest keeps flowing |
 | **Deps** (PydanticAI) | per-run values passed to tools and instructions, such as the user or a database client |
-| **Durable execution** | recording each step's result, so a crashed run resumes without repeating finished steps (Temporal, DBOS, LangGraph's checkpointer, Flink's action state store) |
+| **Durable execution** | recording each step's result, so a crashed run resumes, automatically, without repeating finished steps (Temporal, DBOS). LangGraph's checkpointer and Flink's action state store give the "without repeating" part; with the checkpointer, something else must restart the run. See [checkpoints are not crash recovery](architecture.md#pydanticai-and-langgraph-same-scaling-model-different-defaults) |
 | **Event** (Flink Agents) | a typed message between actions; the input and output events connect the agent to the stream |
 | **Guardrail** | a check before or after the model, in code, that it can't talk its way around |
 | **Handoff** | passing a task from one agent to another, which takes over |
