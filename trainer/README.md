@@ -8,6 +8,8 @@ step to use it and no server.
 
 ## How it works
 
+- **A start menu.** The page opens on a menu: review what's due, a mixed sprint, the mock exam,
+  or one topic (your weakest is preselected). **Menu** returns to it from a sprint or a result.
 - **10-question sprints**, about 5 minutes each, in **focus mode**: only the question is on screen.
   Press `Esc` to see the whole page.
 - **An explanation for every answer**, with a link to the chapter and section it comes from.

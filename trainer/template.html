@@ -103,6 +103,14 @@ footer{color:var(--mute);font-size:14px}
 .xm{padding:10px 0;border-bottom:1px solid var(--line)}
 .xm p{margin:2px 0}
 .xq{font-weight:600}
+.menu{display:grid;gap:10px;margin-bottom:18px}
+.menu>.btn{text-align:left;display:flex;flex-direction:column;align-items:flex-start;padding:12px 18px}
+.menu small{font-weight:400;font-size:14px;opacity:.75}
+.pick{border:1.5px solid var(--line);border-radius:5px;padding:12px 14px}
+.pick label{display:block;font-weight:600;margin-bottom:8px}
+.pick>div{display:flex;gap:10px;flex-wrap:wrap}
+.pick select{flex:1 1 220px;min-height:48px;font:inherit;font-size:16px;padding:8px 10px;border:1.5px solid var(--ink);border-radius:5px;background:var(--bg);color:var(--ink)}
+.sheets{scroll-margin-top:16px}
 @media(prefers-reduced-motion:reduce){.tbar div{transition:none}}
 </style>
 </head>
@@ -130,7 +138,7 @@ footer{color:var(--mute);font-size:14px}
     <p class="hint">Tap a topic to drill only that topic. Right answers come back after 1, 3, 7, 16 and 35 days; misses and guesses come back the same day. Progress is saved in this browser only.</p>
   </aside>
 </div></main>
-<section class="band sheets"><div class="wrap">
+<section class="band sheets" id="sheets-band"><div class="wrap">
   <h2>One-screen cheat sheets</h2>
   <p>One card per topic, with the chapters and lessons that teach it. Read a card when you can't face a quiz, then follow a link for the full story and the code.</p>
   <div class="grid" id="sheets"></div>
@@ -195,7 +203,7 @@ function renderQ(){
     return`<button class="${c}" data-k="${k}"${a?" disabled":""}><kbd>${k+1}</kbd><span>${esc(q.o[oi])}</span></button>`}).join("");
   const back=S.i<S.n0?"It comes back at the end.":"It stays in today's review.";
   const msg=S.guess?"Marked as a guess. "+back:ok?"Correct.":"Not quite. "+back;
-  const links=`${S.unf?"":`<button class="link" id="bUnf">Show everything (Esc)</button>`}${S.exam?`<button class="link" id="bFin">Finish exam now</button>`:""}`;
+  const links=`${S.unf?"":`<button class="link" id="bUnf">Show everything (Esc)</button>`}${S.exam?`<button class="link" id="bFin">Finish exam now</button>`:`<button class="link" id="bHome">Menu</button>`}`;
   $("card").innerHTML=`<div class="qmeta"><span>${esc(S.label)}${S.exam?"":" · "+esc(T[q.t])}</span><span>${S.i+1} of ${S.qs.length}${S.i>=S.n0?" · second try":""}</span></div>
   <div class="tbar"><div id="tb"></div></div>
   <p class="qtext">${esc(q.q)}</p><div class="opts">${opts}</div>
@@ -243,7 +251,7 @@ function finish(){
   <div class="big">${S.ok}/${S.done}</div>
   <p class="qtext">${pct>=80?"Strong sprint. Keep this up across every topic and the book has stuck.":pct>=60?"Close. One more sprint on your weak spot will pay off.":"Good, this shows you where the gaps are. The cheat sheet below points to the chapter to reread."}</p>
   ${wt?`<p>Missed this round: ${wt}.</p>`:"<p>No misses this round.</p>"}
-  <div class="row"><button class="btn go" id="bAgain">Another sprint</button>${w?`<button class="btn" id="bWeak">Drill ${esc(T[w])}</button>`:""}<span class="hint">Or take a 5-minute break. Your progress is saved.</span></div>`;
+  <div class="row"><button class="btn go" id="bAgain">Another sprint</button>${w?`<button class="btn" id="bWeak">Drill ${esc(T[w])}</button>`:""}<button class="btn" id="bHome">Menu</button><span class="hint">Or take a 5-minute break. Your progress is saved.</span></div>`;
   S.end=w;$("bAgain").focus();
 }
 function renderExam(mins){
@@ -259,7 +267,20 @@ function renderExam(mins){
   <h3 class="xh">By topic, weakest first</h3>
   <div class="xrows">${rows.map(([t,[r,c]])=>`<div class="xrow"><span>${esc(T[t])}</span><em>${r}/${c}</em><div class="meter"><div style="width:${Math.round(r/c*100)}%"></div></div></div>`).join("")}</div>
   ${miss.length?`<details class="xmiss"><summary>Review the ${miss.length} you missed</summary>${miss.map(x=>`<div class="xm"><p class="xq">${esc(x.q.q)}</p><p><b>Answer:</b> ${esc(x.q.o[0])}</p><p class="hint">${esc(x.q.e)}</p><p class="hint">Read: ${srcLink(x.q)}</p></div>`).join("")}</details>`:""}
-  <div class="row">${S.end?`<button class="btn go" id="bWeak">Drill ${esc(T[S.end])}</button>`:""}<button class="btn" id="bAgain">Mixed sprint</button></div>`;
+  <div class="row">${S.end?`<button class="btn go" id="bWeak">Drill ${esc(T[S.end])}</button>`:""}<button class="btn" id="bAgain">Mixed sprint</button><button class="btn" id="bHome">Menu</button></div>`;
+}
+function renderHome(){
+  clearInterval(timer);S=null;focus(false);
+  const d=due().length,w=st.n?weakest():null;
+  $("card").innerHTML=`<div class="qmeta"><span>${st.n?`Welcome back: ${st.n} answered so far`:`${Q.length} questions on ${BANK.topics.length} topics`}</span></div>
+  <p class="qtext">What would you like to do?</p>
+  <div class="menu">
+    ${d?`<button class="btn go" id="mDue">Review what's due (${d})<small>Questions spaced repetition brought back today</small></button>`:""}
+    <button class="btn${d?"":" go"}" id="bAgain">Mixed sprint<small>10 questions from every topic, about 5 minutes</small></button>
+    <button class="btn" id="mExam">Mock exam<small>60 questions, 90 minutes, scored per topic</small></button>
+    <div class="pick"><label for="mTopic">Drill one topic</label><div><select id="mTopic">${BANK.topics.map(t=>`<option value="${t.id}"${t.id===w?" selected":""}>${esc(t.name)}</option>`).join("")}</select><button class="btn" id="mDrill">Start</button></div></div>
+  </div>
+  <p class="hint">${w?`Your weakest topic so far is preselected. `:""}Not in the mood for a quiz? <a href="#sheets">Read the cheat sheets</a>, which link to the chapters and lessons.</p>`;
 }
 function renderEmpty(){
   focus(false);
@@ -294,6 +315,10 @@ $("card").addEventListener("click",e=>{
   if(e.target.closest("#bFin"))return finish();
   if(e.target.closest("#bAgain"))return start();
   if(e.target.closest("#bWeak"))return start(S&&S.end);
+  if(e.target.closest("#bHome"))return renderHome();
+  if(e.target.closest("#mDue"))return start(null,true);
+  if(e.target.closest("#mExam"))return startExam();
+  if(e.target.closest("#mDrill"))return start($("mTopic").value);
 });
 $("mastery").addEventListener("click",e=>{const b=e.target.closest(".mrow");if(b)start(b.dataset.t)});
 $("bSprint").addEventListener("click",()=>start());
@@ -302,7 +327,7 @@ $("bExam").addEventListener("click",startExam);
 let armed=false;
 $("bReset").addEventListener("click",()=>{
   if(!armed){armed=true;$("bReset").textContent="Click again to erase all progress";setTimeout(()=>{armed=false;$("bReset").textContent="Reset all progress"},4000);return}
-  armed=false;st={s:{},n:0,log:[],b:{}};save();$("bReset").textContent="Reset all progress";renderSide();start();
+  armed=false;st={s:{},n:0,log:[],b:{}};save();$("bReset").textContent="Reset all progress";renderSide();renderHome();
 });
 document.addEventListener("keydown",e=>{
   if(e.metaKey||e.ctrlKey||e.altKey)return;
@@ -310,7 +335,7 @@ document.addEventListener("keydown",e=>{
   const n="1234".indexOf(e.key);if(n>=0&&S&&!S.over&&S.ch===null&&S.i<S.qs.length){e.preventDefault();return answer(n)}
   if(e.key==="Enter"&&S&&!S.over&&S.ch!==null&&document.activeElement.id!=="bNext"){e.preventDefault();next()}
 });
-const boot=d=>{load();if(!st.n&&d&&d.st&&d.st.s){st=d.st;migrate()}renderSide();start()};
+const boot=d=>{load();if(!st.n&&d&&d.st&&d.st.s){st=d.st;migrate()}renderSide();renderHome()};
 if(window.claude?.hot?.snapshot)window.claude.hot.snapshot(()=>({st}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
