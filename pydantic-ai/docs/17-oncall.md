@@ -185,5 +185,5 @@ What's left:
   approve from the chat. Here approval stays in the LangGraph CLI, so each stage keeps one job.
 - **Flink Agents**: a chat doesn't fit a stream job; that's why this stage isn't Flink.
 
-**Next:** [Deploying PydanticAI agents](architecture-patterns.md), and the
+**Next:** [Deploying PydanticAI agents](deploying.md), and the
 [framework comparison](../../docs/frameworks.md)

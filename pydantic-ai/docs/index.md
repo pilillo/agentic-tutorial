@@ -56,7 +56,7 @@ explains it: the concept, the key code, real output, what goes wrong, and exerci
 19. [From failures to pass rates](../../docs/evaluation/02-error-analysis.md): a dataset, error
     analysis, a failure taxonomy, PASS/FAIL criteria, an LLM judge checked against human labels
 
-- [Deploying PydanticAI agents](architecture-patterns.md): the PydanticAI features for each
+- [Deploying PydanticAI agents](deploying.md): the PydanticAI features for each
   deployment pattern (chat, embedded, voice, queues, schedules, workflows), the built-in controls
   for load and failure, and a reference setup. The patterns themselves, without a framework, are in
   [where an agent sits in a system](../../docs/deployment-patterns.md)

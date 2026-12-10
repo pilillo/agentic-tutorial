@@ -12,7 +12,7 @@ a single runnable file.
 **📖 Start here: [5-minute quick start](docs/00-quickstart.md)**, then follow the
 [step-by-step guides](docs/index.md) (one page per lesson: concept, code walkthrough, real
 output, what goes wrong, exercises). The [cheat sheet](docs/cheatsheet.md) has the API on one page, and
-[deploying PydanticAI agents](docs/architecture-patterns.md) covers how to run them in a system.
+[deploying PydanticAI agents](docs/deploying.md) covers how to run them in a system.
 
 ## Setup
 

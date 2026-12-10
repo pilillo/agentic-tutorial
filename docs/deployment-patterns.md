@@ -181,6 +181,6 @@ That is the next chapter, [stateless and stateful agents](architecture.md).
 | Most requests are easy, a few are hard | a cascade |
 
 How each framework supports these: PydanticAI in
-[deploying PydanticAI agents](../pydantic-ai/docs/architecture-patterns.md), LangGraph and Flink
+[deploying PydanticAI agents](../pydantic-ai/docs/deploying.md), LangGraph and Flink
 Agents in [stateless and stateful agents](architecture.md), and all three side by side in
 [what each framework provides](frameworks.md).

@@ -34,7 +34,7 @@ pydantic-ai/docs/14-long-term-memory.md
 pydantic-ai/docs/15-rag.md
 pydantic-ai/docs/16-evals.md
 pydantic-ai/docs/17-oncall.md
-pydantic-ai/docs/architecture-patterns.md
+pydantic-ai/docs/deploying.md
 
 # LangGraph
 langgraph/docs/index.md
