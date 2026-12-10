@@ -72,6 +72,7 @@ flink-agents/README.md
 # Comparing the frameworks
 book/chapters/part-comparing.md
 docs/frameworks.md
+docs/managed-platforms.md
 docs/pipeline.md
 
 # Running agents in production
