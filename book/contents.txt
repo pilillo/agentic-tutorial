@@ -90,6 +90,9 @@ docs/evaluation/01-observability.md
 docs/evaluation/02-error-analysis.md
 docs/evaluation/03-related-work.md
 
+## Glossary
+docs/glossary.md
+
 ## PydanticAI cheat sheet
 pydantic-ai/docs/cheatsheet.md
 

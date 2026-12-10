@@ -36,7 +36,8 @@ sample: rerun a lesson and the model's text changes, and sometimes its decisions
   and measures it: a dataset, error
   analysis, a failure taxonomy, PASS/FAIL criteria, an LLM judge checked against human labels,
   and pass rates. It ends with related work on evaluation tools and research.
-- **The appendices** have the PydanticAI cheat sheet and the full source of the Part I harness.
+- **The appendices** have a glossary of the terms the frameworks use differently, the
+  PydanticAI cheat sheet, and the full source of the Part I harness.
   The lessons' code is in the repository; the chapters quote the parts they discuss, and tests
   keep those quotes identical to the files.
 
