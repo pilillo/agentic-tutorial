@@ -32,8 +32,9 @@ telling them apart.
 - **Part II, Getting started** sets up the three projects and runs a first agent in a few
   minutes.
 - **Parts III to V** cover the frameworks one at a time: PydanticAI around a bookshop
-  assistant, LangGraph around incident response, Flink Agents around log triage. Each lesson
-  ends with an "In the other frameworks" section.
+  assistant, LangGraph around incident response, Flink Agents around log triage. Part V opens
+  with a short primer on how Flink runs a job, for readers new to Flink. Each lesson ends with
+  an "In the other frameworks" section.
 - **Part VI, Comparing the frameworks** puts the three side by side, looks at the managed
   platforms that run agents for you, then joins the three into one pipeline: Flink Agents
   triages a log stream, LangGraph handles the incidents it opens, and PydanticAI answers
