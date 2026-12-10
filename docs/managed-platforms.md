@@ -7,8 +7,8 @@ sandboxes, tracing and evaluation. This chapter is an orientation to them, on th
 the book uses. It has no lessons and no code.
 
 **Checked in December 2026.** This is the fastest-moving part of the field: products are renamed,
-merged or retired every few months (during 2026 alone, Google folded Agent Builder into a new
-platform and OpenAI announced the end of its Agent Builder). Treat every row as a pointer to the
+merged or retired every few months (during 2026 alone, Google renamed its agent products and
+OpenAI retired its Agent Builder). Treat every row as a pointer to the
 vendor's current documentation, which the sources below link to, not as a specification.
 
 ## The platforms
@@ -30,13 +30,13 @@ AWS's documentation names LangGraph, CrewAI and Strands Agents as supported fram
 [FAQ](https://aws.amazon.com/bedrock/agentcore/faqs/).) The older **Bedrock Agents** service is
 the configuration-based alternative: you describe the agent and its actions, and AWS runs the loop.
 
-**Google: Gemini Enterprise Agent Platform**, formerly Vertex AI Agent Builder, whose runtime was
-Vertex AI Agent Engine (renamed Agent Runtime). It deploys agents built with Google's open-source
-Agent Development Kit (ADK) and other frameworks, including LangGraph. Sessions, Memory Bank
-(long-term memories generated from conversations) and Code Execution (a managed sandbox) reached
-general availability in January 2026. Google's own documentation names memory poisoning as a risk
-of Memory Bank.
-([Agent Builder transition](https://docs.cloud.google.com/agent-builder),
+**Google: Vertex AI Agent Builder**, which Google's release notes now call the Agent Platform; its
+runtime, Vertex AI Agent Engine, is called Agent Runtime there. It deploys agents built with
+Google's open-source Agent Development Kit (ADK) and other frameworks, including LangGraph. Around
+the runtime are Sessions, Memory Bank (long-term memories generated from conversations) and Code
+Execution (a managed sandbox). Google's own documentation names memory poisoning as a risk of
+Memory Bank.
+([Agent Builder](https://docs.cloud.google.com/agent-builder),
 [release notes](https://docs.cloud.google.com/agent-builder/release-notes),
 [Memory Bank](https://cloud.google.com/vertex-ai/generative-ai/docs/agent-engine/memory-bank/overview).)
 
@@ -73,8 +73,9 @@ Semantic Kernel and AutoGen):
   Anthropic's or one you host
   ([overview](https://platform.claude.com/docs/en/managed-agents/overview)).
 - **OpenAI's Responses API** runs hosted tools (web search, file search, code interpreter) next to
-  the model, and its Agents SDK is the code-first way to build on it. Its visual Agent Builder is
-  being retired on November 30, 2026
+  the model, and its Agents SDK is the code-first way to build on it. Its visual Agent Builder and
+  its Evals product were retired on November 30, 2026; OpenAI points to the Agents SDK for code,
+  and to Workspace Agents in ChatGPT for agents defined in plain language
   ([AgentKit page, with the June 2026 update](https://openai.com/index/introducing-agentkit/)).
 
 ## Compared on this book's axes
@@ -96,6 +97,14 @@ quickly. And none of them makes your side effects safe to repeat. Check both on 
 current documentation, against the questions in
 [controlling what an agent may do](agent-control.md) and
 [stateless and stateful agents](architecture.md).
+
+**A gap: stream agents.** Every platform above is shaped around sessions and requests: a user, a
+conversation, a job. None of them runs an agent for every event of a keyed stream, with state per
+key, which is what [Flink Agents](../flink-agents/docs/index.md) does. For that, the managed
+options are Flink Agents on a managed Flink service, or a streaming vendor's own offering:
+Confluent's [Streaming Agents](https://docs.confluent.io/cloud/current/ai/streaming-agents/overview.html)
+define agents and tools in Flink SQL (`CREATE TOOL`, `CREATE AGENT`) and run them over streams
+in Confluent Cloud, with function-based and MCP tools.
 
 ## What a platform takes off your plate, and what stays yours
 
