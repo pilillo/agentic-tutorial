@@ -1,6 +1,6 @@
 # Do you need an agent?
 
-The previous chapter built an agent: a model choosing its next step in a loop. It is the most
+[The agent loop](agent-harness.md) built an agent: a model choosing its next step in a loop. It is the most
 flexible way to use a model, and the least predictable. The other chapters of this part say *how*
 to run agents: with approval and sandboxes, several at once, in a system. This one asks
 *whether*: for a given task, how much of the work should a model decide at all?

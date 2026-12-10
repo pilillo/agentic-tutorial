@@ -2,10 +2,12 @@
 
 The tools in [the agent loop](agent-harness.md) only read: an error rate, a list of deploys. The
 worst a confused model can do with them is waste a few calls. This chapter is about the two
-things that change that:
+things that change that, and one that changes whose tools they are:
 
 - **tools that act** on a system, such as a rollback. Here the harness stops and asks a person.
 - **code the model writes**, run by a tool. Here the code runs in a sandbox.
+- **tools from another process or service**, connected through MCP. Here you decide which
+  servers to trust.
 
 Both are added to the same loop, through the same place: `run_tool`, the one function that
 stands between the model's request and your system.
@@ -170,9 +172,51 @@ the weakest real sandbox. [Sandboxes for agents](production/08-sandboxes.md) com
 stronger options: gVisor, microVMs, WebAssembly, hosted sandboxes, and the OS-level sandboxes
 that coding agents use.
 
+## Tools from somewhere else: MCP
+
+The tools in [the agent loop](agent-harness.md) are functions in the harness's own process. Most real tools live elsewhere: a
+ticket system, a database, a cloud API, a colleague's service. The **Model Context Protocol**
+(MCP) is the standard way to connect them. Anthropic published it in November 2024; since December
+2025 it is a project of the Linux Foundation's
+[Agentic AI Foundation](https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation),
+and the three frameworks in this book all support it, as do the managed agent platforms.
+
+An **MCP server** offers tools (and, optionally, prompts and readable resources) over JSON-RPC, on
+a local process's standard input and output or over HTTP. The harness is the **MCP client**, and
+the two messages it needs map exactly onto the two halves of
+[registering a tool](agent-harness.md#what-registering-a-tool-means):
+
+- **`tools/list`** returns, for each tool, a name, a description and an `inputSchema`: the same
+  three things as the schema above. The harness sends them to the model like its own tools.
+- **`tools/call`** with a name and arguments runs the tool on the server and returns its result,
+  which the harness appends as the observation.
+
+```json
+{"jsonrpc": "2.0", "id": 7, "method": "tools/call",
+ "params": {"name": "error_rate", "arguments": {"service": "checkout"}}}
+
+{"jsonrpc": "2.0", "id": 7,
+ "result": {"content": [{"type": "text", "text": "12.0% of requests failing in the last 15 minutes"}]}}
+```
+
+So the loop doesn't change: the name → function table becomes "name → send `tools/call` to this
+server". What changes is who wrote the tool, and that has consequences:
+
+- **The descriptions are prompts written by someone else.** A server's tool descriptions go into
+  the model's context like your instructions do. A malicious or careless server can steer the model
+  through them.
+- **The results are untrusted input**, as any tool result is, and they come from a
+  system you don't control.
+- **The server acts with its own permissions.** Connecting one gives the model whatever the server
+  can do. Connect only servers you trust, and give them the narrowest credentials that work.
+
+MCP connects an agent to *tools*. Connecting an agent to another *agent* is a separate protocol,
+covered with the multi-agent patterns ([several agents](multi-agent.md)). How the frameworks use
+MCP, and how to share tools between agents, is in [sharing tools](production/07-shared-tools.md).
+
 ## What this harness leaves out
 
-The loop of the previous chapter, with these two additions, is complete for one question in one
+The loop of [the agent loop](agent-harness.md), with these additions, is complete for one question in one
 process. Everything below is missing, and each row is a chapter of this book. [What each framework provides](frameworks.md) has the full
 table.
 

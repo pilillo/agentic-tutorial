@@ -26,7 +26,8 @@ telling them apart.
 
 ## How the book is organized
 
-- **Part I, How agents work** builds an agent loop from scratch without a framework, asks when
+- **Part I, How agents work** builds an agent loop from scratch without a framework, shows how a long run is kept within the
+  model's context, asks when
   an agent is the right tool at all, adds approval, a sandbox and several agents to it, then looks at where agents sit in a system and
   where their state lives. The rest of the book refers back to it.
 - **Part II, Getting started** sets up the three projects and runs a first agent in a few
@@ -51,7 +52,7 @@ telling them apart.
   The lessons' code is in the repository; the chapters quote the parts they discuss, and tests
   keep those quotes identical to the files.
 
-To get started quickly, read the harness chapter and "Do you need an agent?", then Part II, then the first five lessons of
+To get started quickly, read "The agent loop" and "Do you need an agent?", then Part II, then the first five lessons of
 whichever framework fits your problem. Part VI helps you decide which one that is.
 
 ## Running the code

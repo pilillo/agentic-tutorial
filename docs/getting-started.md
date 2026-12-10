@@ -83,5 +83,5 @@ Ollama. On a laptop CPU each real-model lesson takes a minute or two.
 - **Reasoning (`THINKING`, `THINK`):** off by default. It makes small models slower, and helps
   only some lessons.
 
-To get going quickly: the [harness chapter](agent-harness.md), then the first five lessons of the
+To get going quickly: [the agent loop](agent-harness.md) and [do you need an agent?](agent-or-not.md), then the first five lessons of the
 framework that fits your problem.

@@ -29,7 +29,7 @@ process alerts from a queue, and send a weekly report.
 
 **Chat.** The user and the agent take turns; replies stream token by token. Use it when the user
 explores, asks follow-up questions, or doesn't know exactly what they want. Watch the history,
-which grows with every turn (see the scratchpad in [the agent loop](agent-harness.md)), and the
+which grows with every turn (see [the scratchpad](agent-context.md)), and the
 wait on slow multi-step answers: stream, and show which tool is running.
 
 **Embedded.** No conversation: a feature in your app calls the agent once and uses the typed
@@ -152,7 +152,7 @@ are elsewhere:
 
 | Bottleneck | Why | What helps |
 |---|---|---|
-| **Provider rate limits** | agents make several model calls per answer and resend the scratchpad each time | context management ([the agent loop](agent-harness.md)), prompt caching, a smaller model for simple steps, batch for offline work |
+| **Provider rate limits** | agents make several model calls per answer and resend the scratchpad each time | context management ([Context](agent-context.md#fitting-the-context)), prompt caching, a smaller model for simple steps, batch for offline work |
 | **Latency** | each tool round trip is another full model call | fewer steps, reasoning only where needed, streaming |
 | **Self-hosted inference** | Ollama on a laptop CPU handles one request at a time | an inference server built for concurrency on a GPU (vLLM, SGLang) |
 | **Slow tools** | blocking calls stall the process | async tools, timeouts on every tool |

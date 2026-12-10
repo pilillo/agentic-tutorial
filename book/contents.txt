@@ -3,6 +3,7 @@ book/chapters/introduction.md
 # How agents work
 book/chapters/part-how-agents-work.md
 docs/agent-harness.md
+docs/agent-context.md
 docs/agent-or-not.md
 docs/agent-control.md
 docs/multi-agent.md

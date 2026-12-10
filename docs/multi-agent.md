@@ -335,7 +335,7 @@ information flows, and so where it can be dropped, distorted or overruled.
 
 The patterns above finish in a few steps. Agents that work for hundreds of steps, such as coding
 agents that change a repository, keep a **plan** as part of their own scratchpad
-([the agent loop](agent-harness.md#the-scratchpad-and-keeping-it-within-the-context)):
+([Context](agent-context.md)):
 
 - **The plan is structured, and updated as work proceeds.** A todo list with a status per item
   (pending, in progress, done), rewritten by the model through a tool, rather than prose it has to
