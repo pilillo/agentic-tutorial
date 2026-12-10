@@ -190,7 +190,7 @@ table.
 | Seeing what happened | `print_transcript` | [production 5](production/05-observability-and-cost.md) | [13](../langgraph/docs/13-streaming.md) | [12](../flink-agents/docs/12-observability.md) |
 
 The next chapter connects several agents: [multi-agent patterns](multi-agent.md). The two after
-it step back from a single run: [architectural patterns](../pydantic-ai/docs/architecture-patterns.md)
+it step back from a single run: [where an agent sits in a system](deployment-patterns.md)
 for how an agent fits into a system, and [stateless and stateful agents](architecture.md) for
 where its state lives. That second question is what splits the three frameworks into two
 kinds.

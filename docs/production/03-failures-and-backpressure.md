@@ -182,7 +182,7 @@ If yes, dead-letter it. If no, fail loudly.
 
 A queue gives each job its own retry count: a failed job goes back to the queue, and after N
 attempts it moves to the dead-letter queue. One bad job never blocks others
-([worker pattern](../../pydantic-ai/docs/architecture-patterns.md#2-the-decoupled-worker-pattern)).
+([worker pattern](../deployment-patterns.md#the-decoupled-worker-pattern)).
 
 ---
 

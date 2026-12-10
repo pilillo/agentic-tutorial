@@ -274,7 +274,7 @@ time problems there are different:
 - **Stored conversations are resumed later.** "Tomorrow" in a message from last week means a
   specific date. Store timestamps with messages, and resolve relative dates when they're said.
 - **Queued jobs run later than they were submitted.** A job from the worker queue
-  ([worker pattern](../../pydantic-ai/docs/architecture-patterns.md#2-the-decoupled-worker-pattern))
+  ([worker pattern](../deployment-patterns.md#the-decoupled-worker-pattern))
   should carry its submission time, and the agent should be told both times.
 
 ---

@@ -6,8 +6,8 @@ nothing between calls. A [Flink Agents](../flink-agents/README.md) agent lives i
 job and keeps its memory next to the code that uses it, split by key across a cluster.
 
 This page explains why that difference matters, what each kind of framework actually gives you,
-and which patterns combine them. For how a single PydanticAI agent is triggered, composed and
-scaled, see [Architectural patterns for agents](../pydantic-ai/docs/architecture-patterns.md).
+and which patterns combine them. For how an agent is triggered, how its results reach people,
+and how it scales, see [where an agent sits in a system](deployment-patterns.md).
 
 1. [Stateless and stateful agents](#1-stateless-and-stateful-agents)
 2. [Why Flink keeps state locally, and why RocksDB](#2-why-flink-keeps-state-locally-and-why-rocksdb)
@@ -124,7 +124,7 @@ and may run again after a recovery. Flink Agents addresses part of this: an **ac
 (Kafka, or Fluss since 0.3) records completed actions, so they aren't executed again when the job
 recovers. A tool that sends an email or opens a ticket must still be idempotent. Use the event id
 as a deduplication key, exactly as in the
-[worker pattern](../pydantic-ai/docs/architecture-patterns.md#2-the-decoupled-worker-pattern).
+[worker pattern](deployment-patterns.md#the-decoupled-worker-pattern).
 
 ---
 
@@ -248,7 +248,7 @@ history is stored in a database. Chat, "summarise this", form filling.
 
 **B. Queue and workers (stateless).** Jobs go into a queue and workers claim them. Email triage,
 document processing. *Framework:* PydanticAI or LangGraph workers, plus durable execution for long
-jobs. ([details](../pydantic-ai/docs/architecture-patterns.md#2-the-decoupled-worker-pattern))
+jobs. ([details](deployment-patterns.md#the-decoupled-worker-pattern))
 
 **C. Long-running workflow (stateful per workflow).** Runs that pause for approvals or wait for
 days. *Framework:* LangGraph with a checkpointer, or Temporal or DBOS with either library.
@@ -276,7 +276,7 @@ agent stays stateless. This is CQRS applied to agents.
 
 **G. Cascade across paradigms.** A small model in the stream labels events; uncertain cases go to
 a queue where a larger model, or a person, decides.
-([Cascade](../pydantic-ai/docs/architecture-patterns.md#cascade-small-model-first))
+([Cascade](deployment-patterns.md#combining-models-the-cascade))
 
 ---
 

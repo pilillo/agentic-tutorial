@@ -7,8 +7,8 @@ loop, and what goes wrong between agents.
 
 The next two chapters zoom out from one run to a system:
 
-- **Architectural patterns:** how an agent is called (chat, a function inside an app, a queue
-  of jobs, a stream of events, a long workflow with people in it), and how it scales.
+- **Where an agent sits in a system:** how an agent is called (chat, a function inside an app, a
+  queue of jobs, a stream of events, a long workflow with people in it), and how it scales.
 - **Stateless and stateful agents:** where the state of a run lives. This is the question that
   puts PydanticAI and LangGraph on one side and Flink Agents on the other.
 

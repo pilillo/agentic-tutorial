@@ -100,7 +100,8 @@ pipeline/        samples/ (the files the stages exchange, from real runs), run_l
 foundations/     harness.py: an agent loop without a framework (standard library only); escalation.py:
                  a person approves actions; sandbox.py: model-written code in a locked-down container;
                  multi_agent.py: agent as a tool, handoff, parallel, evaluator-optimizer
-docs/            agent-harness.md, agent-control.md, multi-agent.md, frameworks.md, architecture.md,
+docs/            agent-harness.md, agent-control.md, multi-agent.md, deployment-patterns.md,
+                 frameworks.md, architecture.md,
                  pipeline.md, production-concerns.md,
                  production/ (8 pages), evaluation/ (observability, error analysis, related work)
 book/            build.sh, contents.txt, chapters/: the docs as one PDF book
