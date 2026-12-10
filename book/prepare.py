@@ -39,6 +39,19 @@ NAVIGATION = re.compile(r"^\*\*(Next|Back to|Previous):\*\*")
 LINK_OR_CODE = re.compile(r"(?<!!)\[((?:`[^`]*`|[^\[\]`]|\[[^\]]*\])*)\]\(([^)\s]+)\)|`[^`]*`")
 LANGUAGES = {".py": "python", ".java": "java", ".yaml": "yaml", ".yml": "yaml", ".sh": "bash", ".json": "json"}
 REPLACEMENTS = {"📖": "(read)"}
+# Wording written for the web that reads wrong in print. Applied to prose only, never to code.
+IN_PRINT = [
+    (re.compile(r"\b([Tt])his page\b"), r"\1his chapter"),
+    (re.compile(r"\b([Tt])hese pages\b"), r"\1hese chapters"),
+    (re.compile(r"\b([Tt])his (?:repository|repo)\b"), r"\1his book"),
+    (re.compile(r"\bthe project README\b"), "the project's setup chapter"),
+]
+
+
+def in_print(line: str) -> str:
+    for pattern, replacement in IN_PRINT:
+        line = pattern.sub(replacement, line)
+    return line
 
 
 def path_id(path: str) -> str:
@@ -176,7 +189,7 @@ class Book:
                 continue
             if line.lstrip().startswith("|"):
                 line = re.sub(r"<br\s*/?>", "; ", line)
-            out.append(self.rewrite_links(page, line))
+            out.append(self.rewrite_links(page, in_print(line)))
         return "\n".join(out)
 
     def diagram(self, source: str) -> str:

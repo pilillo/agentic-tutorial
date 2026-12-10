@@ -182,7 +182,7 @@ same concept to its lesson in all three projects, and lists what the runs showed
 
 Both are libraries, so a single run executes in one process, and both scale out the same way:
 stateless executors, state in a database, a queue for long work. Neither has a throughput
-advantage: both are limited by the model ([part 5](#5-scalability-what-actually-limits-you)).
+advantage: both are limited by the model ([scalability](#5-scalability-what-actually-limits-you)).
 
 The difference is where durable state comes from:
 

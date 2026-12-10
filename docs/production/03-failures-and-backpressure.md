@@ -245,7 +245,7 @@ event ([page 4](04-time.md#aggregate-before-the-agent)).
 In order of preference:
 
 1. **Fewer model calls.** Filter, deduplicate and aggregate before the agent. This is almost
-   always the biggest lever ([architecture, part 5](../architecture.md#5-scalability-what-actually-limits-you)).
+   always the biggest lever ([what limits scalability](../architecture.md#5-scalability-what-actually-limits-you)).
 2. **Faster calls.** A smaller model, shorter prompts, no thinking for easy cases, fewer tool
    round trips.
 3. **More concurrency.** More async threads and higher parallelism, up to the provider's rate

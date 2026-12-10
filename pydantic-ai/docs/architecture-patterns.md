@@ -82,7 +82,7 @@ A live audio session: the user speaks, the agent answers aloud, and either can i
 
 Work is submitted as a job; agent workers pick jobs up, process them, and store results. Nobody
 waits. This is the pattern for decoupled, autonomous agents, covered in detail in
-[part 2](#2-the-decoupled-worker-pattern).
+[the decoupled worker pattern](#2-the-decoupled-worker-pattern).
 
 - **Use when** the work takes more than a few seconds, comes in bursts, or needs approvals.
 - **PydanticAI:** `agent.run(...)` inside your worker; durable execution for long jobs.
@@ -287,7 +287,7 @@ flowchart TB
 ```
 
 1. **Interactive:** async API replicas, history in a database, `max_concurrency` sized to your quota.
-2. **Background:** a queue and workers ([part 2](#2-the-decoupled-worker-pattern)), so spikes fill the
+2. **Background:** a queue and workers ([the decoupled worker pattern](#2-the-decoupled-worker-pattern)), so spikes fill the
    queue instead of hitting rate limits.
 3. **Resilience:** `RetryOnModelErrors` plus `ModelFallback` to a second provider.
 4. **Monitoring:** PydanticAI emits OpenTelemetry traces (Logfire or any OpenTelemetry backend),
@@ -302,7 +302,7 @@ history. LangGraph keeps state per thread in a checkpointer, and Flink Agents ke
 inside a streaming job, next to the code that uses it. That difference decides how each one
 scales, what happens after a crash, and what you still have to build yourself.
 
-The comparison now lives at the repository root, since it covers both tracks:
+The comparison has a chapter of its own, since it covers all three frameworks:
 [Agent architectures: stateless, stateful, and what frameworks really give you](../../docs/architecture.md).
 
 ---
@@ -318,6 +318,6 @@ The comparison now lives at the repository root, since it covers both tracks:
 | High volume, nobody waiting | batch (1.6) |
 | Runs last minutes to days and must survive restarts | long-running workflow (1.7) with durable execution |
 | Other agents or tools need your capabilities | agent as a service (1.8) via MCP |
-| Most requests are easy, a few are hard | cascade (part 3) |
+| Most requests are easy, a few are hard | cascade (composition patterns) |
 
 **Back to:** [the series index](index.md)
