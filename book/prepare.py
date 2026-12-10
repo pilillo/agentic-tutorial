@@ -38,6 +38,7 @@ NAVIGATION = re.compile(r"^\*\*(Next|Back to|Previous):\*\*")
 # for a link.
 LINK_OR_CODE = re.compile(r"(?<!!)\[((?:`[^`]*`|[^\[\]`]|\[[^\]]*\])*)\]\(([^)\s]+)\)|`[^`]*`")
 LANGUAGES = {".py": "python", ".java": "java", ".yaml": "yaml", ".yml": "yaml", ".sh": "bash", ".json": "json"}
+REPO_URL = "https://github.com/pilillo/agentic-tutorial"
 # Pages the book leaves out, and the chapter a link to them goes to instead.
 README_IN_BOOK = {"README.md": "book/chapters/introduction.md",
                   "pydantic-ai/docs/00-quickstart.md": "docs/getting-started.md",
@@ -149,6 +150,9 @@ class Book:
             self.problems.append(f"{page}: link to {target} -> {repo_path} does not exist")
         if repo_path.endswith(".md") and repo_path != "README.md" and "/data/" not in repo_path:  # data: printed as a path
             self.problems.append(f"{page}: links to {repo_path}, which the book leaves out")
+        if (ROOT / repo_path).exists() and not repo_path.endswith(".md"):  # code and data: one click to GitHub
+            kind = "tree" if (ROOT / repo_path).is_dir() else "blob"
+            return f"[{text}]({REPO_URL}/{kind}/main/{repo_path.rstrip('/')})"
         name = posixpath.basename(repo_path.rstrip("/"))
         return text if name and name in text else f"{text} (`{repo_path}`)"
 
