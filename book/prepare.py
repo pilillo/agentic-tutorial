@@ -32,6 +32,8 @@ DIAGRAMS = BUILD / "diagrams"
 FENCE = re.compile(r"^(\s*)(`{3,}|~{3,})(.*)$")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 LINK = re.compile(r"(?<!!)\[((?:[^\[\]]|\[[^\]]*\])*)\]\(([^)\s]+)\)")
+# "**Next:** [...]" and "**Back to:** [...]" lines, which point to the next page on the web.
+NAVIGATION = re.compile(r"^\*\*(Next|Back to|Previous):\*\*")
 # A link (its text may contain inline code), or inline code outside a link: group 2 is set only
 # for a link.
 LINK_OR_CODE = re.compile(r"(?<!!)\[((?:`[^`]*`|[^\[\]`]|\[[^\]]*\])*)\]\(([^)\s]+)\)|`[^`]*`")
@@ -162,6 +164,8 @@ class Book:
                     diagram = []
                     continue
                 out.append(line)
+                continue
+            if NAVIGATION.match(line):  # web navigation: the book's order replaces it
                 continue
             m = HEADING.match(line)
             if m:
