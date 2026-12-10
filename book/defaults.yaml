@@ -20,7 +20,7 @@ columns: 100
 resource-path: ["."]
 metadata:
   title: "Building agents"
-  subtitle: "PydanticAI, LangGraph and Flink Agents, from a first agent to a production pipeline"
+  subtitle: "Notes on AI Agents, from a basic harness to a production pipeline"
 variables:
   documentclass: book
   classoption: [openany]
