@@ -1,0 +1,256 @@
+{
+  "id": "lg",
+  "name": "LangGraph",
+  "sheet": [
+    "A runtime for <b>functions over a shared state</b>: state schema, nodes return partial updates, edges from START to END.",
+    "Keys are last-write-wins; parallel writes need a <b>reducer</b> (<code>operator.add</code>, <code>add_messages</code>), else <code>InvalidUpdateError</code>.",
+    "Checkpointer + <code>thread_id</code>: state saved after each superstep. Durability <code>sync</code> / <code>async</code> (default) / <code>exit</code>.",
+    "<code>interrupt()</code> saves and ends the run; <code>Command(resume=…)</code> <b>reruns the node from its first line</b>.",
+    "<code>@task</code> results are saved when they return; a crash after the effect but before the return reruns it: use an <b>idempotency key</b>.",
+    "<code>Send</code> fans out per item in one superstep; a reducer merges. Store = memory across threads."
+  ],
+  "questions": [
+    [
+      "What does a LangGraph node return?",
+      [
+        "A partial update to the state",
+        "The whole state, every time it runs",
+        "Only the next node's name",
+        "A message for the model"
+      ],
+      "Return only what changed: a list returned whole to a key with a reducer is appended to itself.",
+      "langgraph/docs/01-graph-basics.md#what-can-go-wrong"
+    ],
+    [
+      "An edge points to a node name that doesn't exist. When does it fail?",
+      [
+        "At compile()",
+        "When the edge is taken",
+        "Never: it is skipped",
+        "Only with a checkpointer"
+      ],
+      "Wiring errors show up before the first incident does.",
+      "langgraph/docs/01-graph-basics.md#what-can-go-wrong"
+    ],
+    [
+      "Two parallel branches write the same state key, which has no reducer. What happens?",
+      [
+        "InvalidUpdateError",
+        "The last branch wins",
+        "The values are joined",
+        "The first branch wins"
+      ],
+      "A reducer, declared with Annotated[type, reducer], says how to combine updates from the same superstep.",
+      "langgraph/docs/02-state-and-reducers.md#the-idea"
+    ],
+    [
+      "What does the add_messages reducer do with a message that has the same id as an existing one?",
+      [
+        "Replaces it",
+        "Appends a duplicate",
+        "Raises an error",
+        "Drops the new one"
+      ],
+      "That's how a graph corrects a message, for example a tool call a human edited.",
+      "langgraph/docs/02-state-and-reducers.md#run-it"
+    ],
+    [
+      "Why can a graph that works sequentially fail the day you parallelise it?",
+      [
+        "Write conflicts only show in one superstep",
+        "Parallel graphs need another checkpointer",
+        "Reducers are switched off when nodes run in parallel",
+        "compile() only checks sequential graphs"
+      ],
+      "Concurrent-write errors appear only when branches really run in the same superstep. And order inside a superstep isn't guaranteed.",
+      "langgraph/docs/02-state-and-reducers.md#what-can-go-wrong"
+    ],
+    [
+      "Lesson 3's plans were schema-valid, yet two of three were wrong. What was the cure?",
+      [
+        "A smaller decision for the model",
+        "A longer system prompt",
+        "A stricter Pydantic schema for the plan",
+        "A higher temperature"
+      ],
+      "The model only classifies the cause; code picks the action (lesson 5). Lesson 7 puts a human before any action.",
+      "langgraph/docs/03-llm-structured.md#what-can-go-wrong"
+    ],
+    [
+      "A tool's argument was typed service: str and the model passed a class name. What fixed it?",
+      [
+        "Typing it as a Literal",
+        "An example in the prompt",
+        "Catching the error and retrying",
+        "Renaming the tool"
+      ],
+      "A Literal becomes an enum in the schema. Constrain arguments in the signature, not in the prompt. The model had reported 'unknown service' as 'no recent deploy'.",
+      "langgraph/docs/04-tools.md#what-can-go-wrong"
+    ],
+    [
+      "What does a node returning Command(goto=..., update=...) do?",
+      [
+        "Updates state and picks the next node",
+        "Pauses the run for a human",
+        "Starts a subgraph in a new thread with a new id",
+        "Sends a message to the model"
+      ],
+      "In one return value. The Command[Literal[...]] return type lets LangGraph still draw and check the graph.",
+      "langgraph/docs/05-routing.md#the-idea"
+    ],
+    [
+      "A worker is killed with os._exit(1) in the third node, using the default durability. What did the lesson observe?",
+      [
+        "Every step reran",
+        "Only the third node reran",
+        "Nothing was lost",
+        "The thread was corrupted"
+      ],
+      "With async, the background checkpoint writes hadn't landed. Use durability='sync' when steps are expensive or have side effects: then only the running step reruns.",
+      "langgraph/docs/06-checkpointers.md#run-it"
+    ],
+    [
+      "Why does the book configure an allowlist of types for the checkpointer?",
+      [
+        "Loading checkpoints builds objects",
+        "To make the checkpoint database much smaller",
+        "SqliteSaver stores only strings",
+        "To speed up resuming"
+      ],
+      "Whoever can write the checkpoint database could make the loader build arbitrary types. With LANGGRAPH_STRICT_MSGPACK=true an unlisted type comes back as a plain dict.",
+      "langgraph/docs/06-checkpointers.md#what-can-go-wrong"
+    ],
+    [
+      "A node posts to Slack, then calls interrupt(). The run is resumed the next day. What happens?",
+      [
+        "Slack gets the post twice",
+        "It posts once; resume skips ahead",
+        "The resume fails: node already ran",
+        "The post replays from the checkpoint"
+      ],
+      "The interrupted node reruns from its first line. Put side effects after the interrupt, or in their own node.",
+      "langgraph/docs/07-human-in-the-loop.md#the-idea"
+    ],
+    [
+      "Why does lesson 7 add a rule (known_facts) before the model?",
+      [
+        "So the facts, not the model, decide",
+        "To make runs faster",
+        "To replace the checkpointer",
+        "The model can't call interrupt() from inside a node"
+      ],
+      "What reaches a human mustn't depend on the model's mood: the same OOM input got a rollback once and 'unknown' the next. The rule must fire only on unambiguous evidence.",
+      "langgraph/docs/07-human-in-the-loop.md#the-code"
+    ],
+    [
+      "A paused thread has waited a week. What does LangGraph do?",
+      [
+        "Nothing: there is no timeout",
+        "It cancels the thread after 24 hours",
+        "Resumes it with a default",
+        "Deletes the thread"
+      ],
+      "Something must list old interrupts and escalate them; the pending query over the checkpoints is the start of that.",
+      "langgraph/docs/07-human-in-the-loop.md#what-can-go-wrong"
+    ],
+    [
+      "You fork a thread with update_state from an old checkpoint and invoke it. What should you watch out for?",
+      [
+        "The fork becomes the latest state",
+        "The original branch is deleted",
+        "Later nodes reuse saved outputs",
+        "Forks work from the last checkpoint only"
+      ],
+      "Readers see the 'what if' as if it happened. Also, replaying a node that calls a model calls it again: time travel replays code on saved state.",
+      "langgraph/docs/08-time-travel.md#what-can-go-wrong"
+    ],
+    [
+      "In the Functional API, when is a @task's side effect protected against reruns?",
+      [
+        "Once the task has returned",
+        "As soon as the task starts",
+        "Never: tasks always rerun",
+        "Only with durability='exit'"
+      ],
+      "Its result is saved on return. If the process dies after the effect but before the return, the task reruns: the action itself must be idempotent.",
+      "langgraph/docs/09-durable-side-effects.md#the-idea"
+    ],
+    [
+      "Which idempotency key is right for a rollback action?",
+      [
+        "incident:action",
+        "A random UUID per attempt",
+        "The current timestamp",
+        "The process id"
+      ],
+      "The key must name the action, not the attempt. The key check and the action must also be atomic.",
+      "langgraph/docs/09-durable-side-effects.md#what-can-go-wrong"
+    ],
+    [
+      "A past resolution said 'primary's disk full', and the model stated it as today's cause. How does the capstone guard against this?",
+      [
+        "Memories as hints; store only confirmed",
+        "It deletes the Store after each run",
+        "It puts memories in the prompt as facts",
+        "It switches to a bigger model"
+      ],
+      "Memory poisoned itself with no attacker. Label memories as hints, not evidence; store resolutions a human confirmed; keep provenance.",
+      "langgraph/docs/10-long-term-memory.md#what-can-go-wrong"
+    ],
+    [
+      "Three branches via Send on a laptop's Ollama took 12.3 s against 13.9 s sequentially. Why so little gain?",
+      [
+        "Local Ollama serves one request at a time",
+        "Send runs the branches one by one, not at once",
+        "The reducer serialises the branches",
+        "max_concurrency defaults to 1"
+      ],
+      "Set max_concurrency from what the provider allows, not from how many items you have.",
+      "langgraph/docs/11-fan-out.md#what-can-go-wrong"
+    ],
+    [
+      "The supervisor kept sending work to the same specialist until MAX_TURNS. What fixed it?",
+      [
+        "An 'already answered' check in code",
+        "A clearer prompt for the supervisor model",
+        "A larger supervisor model",
+        "Removing MAX_TURNS"
+      ],
+      "Never leave termination to the model. With few, predictable routes, rules then one classification beat a supervisor.",
+      "langgraph/docs/12-subgraphs-and-supervisor.md#what-can-go-wrong"
+    ],
+    [
+      "Which stream_mode yields LLM tokens from any model call in any node?",
+      [
+        "messages",
+        "values",
+        "updates",
+        "custom"
+      ],
+      "Filter on metadata['langgraph_node'] so users only see the node that talks to them.",
+      "langgraph/docs/13-streaming.md#the-idea"
+    ],
+    [
+      "Lesson 5 imports diagnose from lesson 3. Where do you patch get_model in a test?",
+      [
+        "lessons.l03_llm_structured.get_model",
+        "lessons.l05_routing.get_model",
+        "langgraph.get_model",
+        "Anywhere: Python resolves the name globally"
+      ],
+      "Patch where the name is looked up. Also, TestChatModel always picks the first enum value, so use a stub per branch.",
+      "langgraph/docs/14-testing.md#what-can-go-wrong"
+    ],
+    [
+      "In the capstone, two `run` processes start at once on the same input. What's the risk?",
+      [
+        "Both start the same incident",
+        "Checkpoints overwrite each other",
+        "The Store gets corrupted",
+        "Nothing: threads are unique"
+      ],
+      "Both see a new incident as not started. Run one consumer per partition, or lock per incident id; Flink avoids this by design with one owner per key.",
+      "langgraph/docs/15-incident-response.md#what-can-go-wrong"
+    ]
+  ]
+}

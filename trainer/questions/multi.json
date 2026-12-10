@@ -1,0 +1,168 @@
+{
+  "id": "multi",
+  "name": "Multi-agent patterns",
+  "sheet": [
+    "First question: <b>who decides the flow</b>, code (a workflow) or a model (adapts, inherits its mistakes)?",
+    "<b>Start with one agent.</b> Split for independent subtasks, different permissions, or a check that must not share context.",
+    "Costs: more calls (≈15× chat tokens in Anthropic's research system), lost context, harder debugging.",
+    "Summaries between agents lose or invert meaning: pass <b>structured results with the evidence</b>, checked in code.",
+    "Another agent's output is <b>untrusted input</b>: pass it as labelled data, never into instructions.",
+    "One <b>budget for the whole system</b>, not per agent. MCP gives an agent tools; A2A hands a task to another agent."
+  ],
+  "questions": [
+    [
+      "What is the first question that classifies a multi-agent pattern?",
+      [
+        "Who decides the flow",
+        "How many models there are",
+        "Whether agents share a model",
+        "Which framework is used"
+      ],
+      "Your code or a model. When code decides, it is a workflow that happens to call agents: predictable and testable. When a model decides, it adapts and inherits its mistakes.",
+      "docs/multi-agent.md#the-patterns"
+    ],
+    [
+      "Which of these is a good reason to split one agent into several?",
+      [
+        "Separate permissions",
+        "Keeping each agent under three tools",
+        "Lower total token usage",
+        "One agent can't use a JSON schema"
+      ],
+      "An agent that reads logs shouldn't hold the rollback tool. Other reasons: independent subtasks, or a check that must not share the answerer's context.",
+      "docs/multi-agent.md#why-more-than-one-agent"
+    ],
+    [
+      "What did Anthropic report about the token cost of its multi-agent research system?",
+      [
+        "About 15× a chat, and it scored higher",
+        "About the same as one agent",
+        "Half of a single agent, because contexts are smaller",
+        "Cheaper, but it scored lower"
+      ],
+      "Agents in general used about 4×; the multi-agent version beat a single agent on Anthropic's research eval. Cognition warned that sub-agents on one task make conflicting decisions.",
+      "docs/multi-agent.md#why-more-than-one-agent"
+    ],
+    [
+      "In the agent-as-a-tool pattern, what does the coordinator see of a specialist's run?",
+      [
+        "Only its answer",
+        "Every step of its scratchpad",
+        "Its reasoning, not its tool calls",
+        "Nothing: it answers the user"
+      ],
+      "The answer comes back as the tool's result. The specialist starts only from the question the coordinator wrote; what's left out, it never knows.",
+      "docs/multi-agent.md#building-them-on-the-harness"
+    ],
+    [
+      "In the handoff run, the router picked the metrics specialist and the deploy was never found. What is the lesson?",
+      [
+        "A wrong route can't be fixed downstream",
+        "Routers should always pick two agents",
+        "Metrics should check deploys anyway",
+        "Handoff is always worse than a pipeline"
+      ],
+      "Everything after a handoff depends on one classification, so routes are a good place for a rule in code where one exists.",
+      "docs/multi-agent.md#what-the-real-model-did"
+    ],
+    [
+      "In the parallel run both specialists found the facts, yet the decider got it wrong. Why?",
+      [
+        "A summary turned the deploy into a fix",
+        "The decider re-ran the tools",
+        "The specialists ran out of budget",
+        "Parallel agents can't share one model or one budget"
+      ],
+      "The decider sees only summaries. Each hand-over can lose or change meaning; a finding that carries the raw observation, checked in code, keeps the fact intact.",
+      "docs/multi-agent.md#what-the-real-model-did"
+    ],
+    [
+      "In the evaluator–optimizer run, what went wrong?",
+      [
+        "The reviewer overruled the right answer",
+        "The reviewer approved every answer it was shown",
+        "The generator ignored the reviewer",
+        "The loop never terminated"
+      ],
+      "With no better information, it invented a cause and the decider complied. Check a reviewer against people before trusting its verdicts.",
+      "docs/multi-agent.md#what-the-real-model-did"
+    ],
+    [
+      "What does 'plan, then execute' give up compared with an agent loop?",
+      [
+        "Changing the plan halfway",
+        "Being checked in code",
+        "Being shown to a person first",
+        "Using fewer model calls"
+      ],
+      "In exchange, check_plan rejects unknown steps in code, and a person can approve the plan before a single tool runs.",
+      "docs/multi-agent.md#building-them-on-the-harness"
+    ],
+    [
+      "Plan-then-execute asked both specialists, yet still escalated instead of rolling back. What does that show?",
+      [
+        "A plan can't fix what a step reports",
+        "Plans must always include a rollback",
+        "The planner should run the tools",
+        "The decider ignored the plan"
+      ],
+      "A better plan decides what gets asked. The deploys specialist turned the deploy into a fix again, as in the parallel run.",
+      "docs/multi-agent.md#what-the-real-model-did"
+    ],
+    [
+      "Agents that call agents can loop. What stops it?",
+      [
+        "One budget for the whole system",
+        "A separate budget per agent",
+        "A shorter system prompt",
+        "Running all of the agents in parallel"
+      ],
+      "Per-agent budgets let the system as a whole keep going; the System object counts every model call against one limit.",
+      "docs/multi-agent.md#what-passes-between-agents"
+    ],
+    [
+      "One agent read a log line with injected instructions and wrote a summary. How should the next agent receive it?",
+      [
+        "As labelled data, outside its instructions",
+        "Merged into its system prompt",
+        "Only after another model rewrites it",
+        "Never: agents shouldn't share their output at all"
+      ],
+      "Another agent's output is input you didn't write; its summary can carry the injection forward.",
+      "docs/multi-agent.md#what-passes-between-agents"
+    ],
+    [
+      "What is the difference between MCP and A2A?",
+      [
+        "Tools for an agent vs. tasks to an agent",
+        "Streaming vs. chat",
+        "A2A replaced MCP in 2025",
+        "Local tools vs. remote tools, over different transports"
+      ],
+      "MCP gives an agent tools; A2A lets one agent hand a task to another agent it doesn't host. Both are now Linux Foundation projects.",
+      "docs/multi-agent.md#what-passes-between-agents"
+    ],
+    [
+      "Long-running coding agents keep a plan in the scratchpad. Which practice does the book describe?",
+      [
+        "A todo list, re-sent near the end",
+        "A prose plan in the first message",
+        "A plan kept in the reasoning only",
+        "A fresh plan written every step"
+      ],
+      "Structured, with a status per item, re-sent near the end of the context and written to a file. It makes work visible and resumable; it doesn't improve judgment.",
+      "docs/multi-agent.md#long-tasks-a-plan-in-the-scratchpad"
+    ],
+    [
+      "Which pattern is described as the hardest to bound?",
+      [
+        "Network (peer handoffs)",
+        "Pipeline",
+        "Plan, then execute",
+        "Parallel voting"
+      ],
+      "Any agent can hand the task to any other, so neither the path nor the cost is known in advance.",
+      "docs/multi-agent.md#the-patterns"
+    ]
+  ]
+}

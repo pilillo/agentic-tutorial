@@ -1,0 +1,26 @@
+{
+  "id": "change",
+  "name": "Change, replay and upgrades",
+  "sheet": [
+    "Behaviour = code + prompt + model + memory. All four change, often independently.",
+    "<b>Pin model versions</b>; aliases like <code>latest</code> (and Ollama tags) move silently.",
+    "<b>Stamp every output</b>: input id, agent version, prompt hash, reported model, tokens, produced-at.",
+    "A backfill costs tokens, gives different answers and reruns side effects: write it to a <b>new topic</b>.",
+    "Recovery ≠ backfill: recovery returns stored results via the action state store; a backfill calls the model again.",
+    "Memory has a schema: <b>version it</b>, accept the previous version, set a TTL, upgrade via savepoints."
+  ],
+  "questions": [
+    ["Which change to an agent can happen without anyone on your team doing anything?", ["The model", "The code", "The memory format", "The prompt"], "When a provider alias like 'latest' moves. Pin a dated model id and record the reported model; an Ollama tag can also point to new weights after a pull.", "docs/production/01-change-and-replay.md#what-changes-and-who-changes-it"],
+    ["How does the book version a prompt in each output?", ["A prefix of its SHA-256 hash", "A manually bumped integer", "The repository's git commit", "The date it was written"], "The first 12 hex characters of the prompt text's SHA-256. Prompt changes are invisible otherwise.", "docs/production/01-change-and-replay.md#stamp-every-output"],
+    ["Why record the model the provider reports in its response, rather than the one you requested?", ["It catches silent alias moves", "Providers ignore the request", "Billing requires it", "It is shorter to store"], "Stamp: input id, agent version, prompt version, model, tokens, produced at.", "docs/production/01-change-and-replay.md#stamp-every-output"],
+    ["How do you try a new version of a Flink stream agent without risk?", ["A second job in shadow mode", "Replace the job, watch alerts", "10% of keys in the same job", "Test it only offline"], "Same input topic, its own consumer group and output topic. Switch by moving consumers, or by replacing the old job from a savepoint.", "docs/production/01-change-and-replay.md#rolling-out-a-change"],
+    ["What is your undo button for memory when upgrading a Flink agent?", ["A savepoint from before it", "The action state store", "The topic's retention", "The trace log"], "Keep it until the new version is trusted. The old version restarted from it has memory that hasn't seen the new version's writes.", "docs/production/01-change-and-replay.md#rolling-out-a-change"],
+    ["Where should a backfill with a new prompt write its results?", ["To a new topic or table", "Over the old results", "Only to the logs", "To the action state store"], "Never over results people or systems already acted on. Results won't match: compare on a sample before replacing anything.", "docs/production/01-change-and-replay.md#replay-and-backfill"],
+    ["What should you do with tools that notify or open tickets during a backfill?", ["Disable them or use a dry run", "Leave them on: events are old", "Rate-limit them to one a minute", "Run them twice to be sure"], "A replayed event calls tools again. Make them idempotent anyway.", "docs/production/01-change-and-replay.md#replay-and-backfill"],
+    ["What is the difference between recovery and a backfill in Flink Agents?", ["Recovery reuses stored results", "There is no difference", "Only a backfill uses savepoints", "Recovery calls the model again"], "Recovery returns stored results of completed calls from the action state store; a backfill is a new run that calls the model for every event.", "docs/production/01-change-and-replay.md#replay-and-backfill"],
+    ["A backfill job starts from scratch rather than from a savepoint. What happens to short-term memory?", ["It starts empty", "It is copied from the live job", "It loads from long-term memory", "It is rebuilt from the trace log"], "The first events for each key are triaged without history. Start the replay early enough that memory is warm by the period you care about.", "docs/production/01-change-and-replay.md#replay-and-backfill"],
+    ["Which values does Flink Agents 0.4 accept in memory?", ["Plain types: scalars, lists, string-keyed dicts", "Any picklable Python object", "Strings only", "Pydantic models"], "None, bool, int, float, str, bytes, list, and dict with string keys. That blocks pickled objects, but the meaning of data can still change: version it.", "docs/production/01-change-and-replay.md#flink-agents"],
+    ["What does upgradeMode: stateless do on a FlinkDeployment?", ["Discards memory on every upgrade", "Keeps memory in the action store", "Takes a savepoint automatically", "Runs both versions side by side"], "Use savepoint or last-state, and rehearse each upgrade on a copy of a production savepoint.", "docs/production/01-change-and-replay.md#flink-agents"],
+    ["With TTL ON_READ_AND_WRITE set to 7 days, when does a key's memory expire?", ["7 days after last use", "7 days after creation", "7 days after a checkpoint", "Never while the job runs"], "Reads and writes both extend it. With ON_CREATE_AND_WRITE, reads don't.", "docs/production/01-change-and-replay.md#flink-agents"]
+  ]
+}

@@ -1,0 +1,190 @@
+{
+  "id": "ops",
+  "name": "Failures, time and cost",
+  "sheet": [
+    "Built-in actions turn model and tool errors into events; <b>your action raising fails the job</b> → the poison-event restart loop.",
+    "Depends on the event? <b>Dead-letter it.</b> Doesn't (config, bug)? <b>Fail loudly.</b>",
+    "Throughput ≈ parallelism × calls in flight ÷ latency. A single key is <b>one run at a time</b>: aggregate per window.",
+    "Event time ≠ processing time. Give the model explicit timestamps; <b>do the arithmetic in code</b>. State TTL is processing time.",
+    "Watch three layers: <b>pipeline</b>, <b>behaviour</b>, <b>cost</b>. Never put keys in metric names.",
+    "Cost levers: fewer events to the model (10–1000×), a smaller model (cascade), shorter prompts, caching, batch APIs. Budget per key with a rule fallback."
+  ],
+  "questions": [
+    [
+      "A custom Flink Agents action raises on a malformed log line. What happens?",
+      [
+        "The job loops: restart, same event, fail",
+        "The event is skipped, logged and the job carries on",
+        "The built-in action retries it",
+        "Only that one key stops"
+      ],
+      "The poison-event loop: no key makes progress. Catch errors in every custom action and route the event to a dead-letter output.",
+      "docs/production/03-failures-and-backpressure.md#the-poison-event-loop"
+    ],
+    [
+      "Which failure should stop a stream job rather than be dead-lettered?",
+      [
+        "A wrong model name",
+        "A malformed record",
+        "An answer that won't parse",
+        "A content refusal"
+      ],
+      "Every event would fail. The judgement call: does it depend on the event? If yes, dead-letter. If no, fail loudly.",
+      "docs/production/03-failures-and-backpressure.md#the-poison-event-loop"
+    ],
+    [
+      "What is Flink Agents 0.4's default for max-retries on model calls?",
+      [
+        "0",
+        "3",
+        "5",
+        "Unlimited"
+      ],
+      "After the retries, the built-in chat action emits a ChatResponseEvent with status FAILED instead of raising.",
+      "docs/production/03-failures-and-backpressure.md#where-errors-go"
+    ],
+    [
+      "Why keep the number of retries low?",
+      [
+        "They spend the rate limit you're hitting",
+        "Flink caps retries at two",
+        "Each retry breaks exactly-once for the whole job",
+        "Each retry clears memory"
+      ],
+      "Rely on backpressure to slow down. Retry transient errors with backoff; dead-letter permanent ones immediately.",
+      "docs/production/03-failures-and-backpressure.md#retries-transient-vs-permanent"
+    ],
+    [
+      "Parallelism 4, 8 async threads per subtask, 3 s per model call, 1 in 100 events reaches the model. Roughly what volume does the job keep up with?",
+      [
+        "About 1,000 events/s",
+        "About 10 events/s",
+        "About 100 events/s",
+        "About 10,000 events/s"
+      ],
+      "4 × 8 ÷ 3 ≈ 10 model calls per second; with 1 in 100 needing one, about 1,000 events per second.",
+      "docs/production/03-failures-and-backpressure.md#what-sets-the-throughput"
+    ],
+    [
+      "One key receives far more events than the others. Why doesn't more parallelism help it?",
+      [
+        "A key runs one run at a time",
+        "Parallelism is capped by key count",
+        "The busy key gets dropped",
+        "Async threads are per key"
+      ],
+      "At 3 s per run, one event every 3 s. Aggregate before the agent: one run per key per window.",
+      "docs/production/03-failures-and-backpressure.md#what-sets-the-throughput"
+    ],
+    [
+      "Consumer lag keeps growing. What should you try first?",
+      [
+        "Fewer model calls",
+        "More async threads",
+        "A larger model",
+        "Turning off checkpoints"
+      ],
+      "Filter, deduplicate and aggregate before the agent. Then faster calls, then more concurrency up to the rate limit, then degrade on purpose.",
+      "docs/production/03-failures-and-backpressure.md#when-lag-keeps-growing"
+    ],
+    [
+      "The incident store is keyed by record id. The job is redeployed from scratch twice. What happens?",
+      [
+        "One incident each; duplicate results",
+        "Three incidents per record",
+        "No incidents: the keys exist",
+        "The job fails on the duplicate key and stops"
+      ],
+      "Consumers of the results topic must dedupe by record_id. Use an id from the record, not one generated at processing time.",
+      "docs/production/03-failures-and-backpressure.md#side-effects-and-recovery"
+    ],
+    [
+      "After two hours of lag, a processing-time agent sees two hours of errors in five minutes. What should it do?",
+      [
+        "Use the events' own timestamps",
+        "Alert at once: the error rate is 24× normal",
+        "Drop the late events",
+        "Advance the watermark"
+      ],
+      "During lag, a backfill or late data, event time and processing time are far apart; a processing-time agent concludes 'error rate 24× normal'.",
+      "docs/production/04-time.md#what-goes-wrong-for-agents"
+    ],
+    [
+      "Why can't Flink's state TTL express 'forget events older than one hour of event time'?",
+      [
+        "TTL runs on processing time",
+        "TTL only works with RocksDB",
+        "TTL is per job, not per key",
+        "Actions can't see event time"
+      ],
+      "Store timestamps with entries and prune by event time in your action. During a fast replay, nothing expires: size memory by count too.",
+      "docs/production/04-time.md#what-goes-wrong-for-agents"
+    ],
+    [
+      "How should an agent get 'three errors in the last ten minutes'?",
+      [
+        "Computed in code, passed as a fact",
+        "The model counts the timestamps in its memory",
+        "From the wall clock",
+        "From the trace log"
+      ],
+      "Models are bad at time arithmetic. Give the reference time explicitly too.",
+      "docs/production/04-time.md#give-the-model-the-right-clock"
+    ],
+    [
+      "What is the PyFlink 2.3 trap with watermark strategies?",
+      [
+        "Late with_idleness() drops the assigner",
+        "Watermarks don't work with Kafka",
+        "with_idleness() turns off checkpointing for the source",
+        "Timestamps must be in seconds"
+      ],
+      "Calling with_idleness() after with_timestamp_assigner() silently drops the assigner, and the window fails with a Long.MIN_VALUE timestamp. Call it first.",
+      "docs/production/04-time.md#event-time-in-flink"
+    ],
+    [
+      "Why does a stuck model call delay downstream event-time windows?",
+      [
+        "Watermarks wait for earlier runs",
+        "Event-time windows wait until every key reports",
+        "Checkpoints block watermarks",
+        "It doesn't delay them"
+      ],
+      "The agent operator holds back watermarks until the records before them have finished their runs. One more reason for client timeouts.",
+      "docs/production/04-time.md#event-time-in-flink"
+    ],
+    [
+      "Why must per-source counts not be metric names?",
+      [
+        "Thousands of series can break metrics",
+        "Metric names can't contain the hyphens in source ids",
+        "Prometheus rejects numeric labels",
+        "It leaks personal data"
+      ],
+      "A metric per key creates thousands of time series. Put per-key numbers in the output records and aggregate them in SQL or a dashboard.",
+      "docs/production/05-observability-and-cost.md#dont-put-keys-in-metric-names"
+    ],
+    [
+      "Which cost lever typically has the biggest effect?",
+      [
+        "Fewer events to the model",
+        "Prompt caching of the system prompt",
+        "Shorter prompts",
+        "Batch APIs"
+      ],
+      "10× to 1000×. Then a smaller model for most cases (5× to 50× per call), via a cascade.",
+      "docs/production/05-observability-and-cost.md#where-the-money-goes"
+    ],
+    [
+      "An upstream system repeats the same error 10,000 times. What stops it costing 10,000 model calls?",
+      [
+        "A per-key budget with a rule fallback",
+        "UsageLimits on the agent",
+        "The model provider's own rate limit",
+        "A longer TTL"
+      ],
+      "A budget counter in short-term memory. UsageLimits caps one run; it doesn't know about yesterday. The budget day is the record's date.",
+      "docs/production/05-observability-and-cost.md#cap-the-spend"
+    ]
+  ]
+}

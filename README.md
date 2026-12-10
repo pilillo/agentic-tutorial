@@ -63,6 +63,19 @@ openings of the parts. The toolchain is pinned in [`book/Dockerfile`](book/Docke
 3.14, TeX Live 2026, LuaLaTeX) and mermaid-cli 12.0.1 for the diagrams, so the build is the same
 on any machine. The intermediate LaTeX is kept in `book/build/agentic-tutorial.tex`.
 
+## Practice questions
+
+[`trainer/`](trainer/) is a one-page study tool for the book, in the style of a certification
+trainer: 252 multiple-choice questions over 16 topics, in ten-question sprints with an
+explanation that links to the section that teaches each answer, spaced repetition for misses, a
+60-question timed mock exam scored per topic, and a cheat sheet per topic that lists its
+chapters. Open [`trainer/index.html`](trainer/index.html) in a browser; nothing to install.
+
+```bash
+python3 trainer/build.py          # rebuild index.html after editing trainer/questions/*.json
+python3 trainer/build.py --check  # fails on a dead chapter link or a stale index.html
+```
+
 ## Stateless vs stateful agents
 
 The frameworks differ most in **where an agent's memory lives between runs**:
@@ -108,6 +121,7 @@ docs/            agent-harness.md, agent-context.md, agent-or-not.md, agent-cont
                  pipeline.md, production-concerns.md,
                  production/ (8 pages), evaluation/ (observability, error analysis, related work)
 book/            build.sh, contents.txt, chapters/: the docs as one PDF book
+trainer/         index.html: practice questions on the book, built from questions/*.json by build.py
 .claude/skills/  flink-agents-dev: Claude Code skill for writing Flink Agents code
 ```
 

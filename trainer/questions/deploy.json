@@ -1,0 +1,146 @@
+{
+  "id": "deploy",
+  "name": "Deployment patterns",
+  "sheet": [
+    "Two questions classify a deployment: <b>what starts it</b> and <b>does anyone wait</b>.",
+    "Embedded (one call, typed result) is the most common pattern and the most underrated.",
+    "Decoupled workers: <b>lease</b>, <b>idempotent actions</b>, retry then <b>dead-letter</b>, checkpoint, limit concurrency, deliver, cap each run.",
+    "Slow models belong behind a queue: a 70 s answer is unusable in chat and irrelevant in a background job.",
+    "Scaling limit is the model: provider rate limits, latency, inference concurrency. 4 calls × 3k tokens = 12k tokens per message.",
+    "A <b>cascade</b>: a small model first, a big one only for hard or uncertain cases, decided in code."
+  ],
+  "questions": [
+    [
+      "Which two questions classify every agent deployment?",
+      [
+        "What starts it; does anyone wait",
+        "Which model; which framework",
+        "Does it use tools; has it memory",
+        "Where is it hosted; who pays"
+      ],
+      "Started by a person, an event, a schedule or another agent; synchronous or asynchronous.",
+      "docs/deployment-patterns.md#what-starts-it-and-who-waits"
+    ],
+    [
+      "Which pattern does the chapter call the most common and most underrated?",
+      [
+        "Embedded",
+        "Chat",
+        "Voice",
+        "Agent as a service"
+      ],
+      "A feature calls the agent once and uses the typed result. Users often don't need to chat; they need a feature that does the right thing.",
+      "docs/deployment-patterns.md#what-starts-it-and-who-waits"
+    ],
+    [
+      "An upstream bug emits 10,000 events in a minute and each triggers your agent. What protects it?",
+      [
+        "A queue with a concurrency limit",
+        "A larger model that answers faster",
+        "A longer step limit",
+        "Streaming the responses"
+      ],
+      "Event-driven agents usually turn events into jobs: the queue pattern with an automatic trigger.",
+      "docs/deployment-patterns.md#what-starts-it-and-who-waits"
+    ],
+    [
+      "A worker crashes halfway through a job. Which rule makes the job run again?",
+      [
+        "Claim with a lease",
+        "Retry, then dead-letter",
+        "Track status",
+        "Deliver the result"
+      ],
+      "The job reappears after a timeout: a queue's visibility timeout, or SELECT … FOR UPDATE SKIP LOCKED with an expiry column in Postgres.",
+      "docs/deployment-patterns.md#the-decoupled-worker-pattern"
+    ],
+    [
+      "Why is idempotency more important for agent jobs than for ordinary code?",
+      [
+        "The model may decide differently next time",
+        "Agent jobs are never retried",
+        "Model APIs reject duplicate requests within an hour",
+        "Agents run on a single thread"
+      ],
+      "Use the job id as a deduplication key for side effects.",
+      "docs/deployment-patterns.md#the-decoupled-worker-pattern"
+    ],
+    [
+      "A job keeps failing after several retries. What does the decoupled worker pattern do with it?",
+      [
+        "Dead-letter it for a person",
+        "Retry it forever with backoff",
+        "Drop it silently",
+        "Ask the model to fix it"
+      ],
+      "Retry transient errors such as rate limits and timeouts with backoff; some jobs never succeed.",
+      "docs/deployment-patterns.md#the-decoupled-worker-pattern"
+    ],
+    [
+      "Why do small local models suit the queue-and-workers pattern?",
+      [
+        "Nobody is waiting for the answer",
+        "Queues make models run faster",
+        "Small models can't stream",
+        "Workers share one context window"
+      ],
+      "A 70-second answer is unusable in chat and irrelevant in a background job. The same goes for reasoning, long tool chains and evals.",
+      "docs/deployment-patterns.md#the-decoupled-worker-pattern"
+    ],
+    [
+      "What is a model cascade?",
+      [
+        "A small model first, a large one if needed",
+        "Several models that vote on every single answer",
+        "A model that calls itself recursively",
+        "A chain of prompts on one model"
+      ],
+      "Only hard or uncertain requests go to the larger model. 'Confident' should be decided in code where possible: the check passed, retrieval scores are high.",
+      "docs/deployment-patterns.md#combining-models-the-cascade"
+    ],
+    [
+      "An agent averages 4 model calls of 3,000 input tokens per message. The provider allows 400,000 input tokens per minute. Roughly how many messages per minute?",
+      [
+        "About 33",
+        "About 133",
+        "About 400",
+        "Unlimited, with more replicas"
+      ],
+      "4 × 3,000 = 12,000 tokens per message; 400,000 / 12,000 ≈ 33, however many servers you run. The model is the limit.",
+      "docs/deployment-patterns.md#scaling-the-model-is-the-limit"
+    ],
+    [
+      "Ollama on a laptop CPU handles one request at a time. What helps for self-hosted inference at scale?",
+      [
+        "vLLM or SGLang on a GPU",
+        "More Ollama processes on the CPU",
+        "A longer context window",
+        "A lower temperature"
+      ],
+      "An inference server built for concurrency. Other bottlenecks: provider rate limits, latency, slow tools.",
+      "docs/deployment-patterns.md#scaling-the-model-is-the-limit"
+    ],
+    [
+      "The task takes 40 seconds and needs a manager's approval. Which pattern should you start with?",
+      [
+        "Queue and workers, with notifications",
+        "Chat, with streamed responses",
+        "Embedded, behind an API",
+        "Voice, realtime"
+      ],
+      "Over about 10 seconds, or needing approval. Runs lasting minutes to days that must survive restarts need a long-running workflow with durable execution.",
+      "docs/deployment-patterns.md#choosing-a-pattern"
+    ],
+    [
+      "You expose an agent's tools to other teams' assistants. Where do permission checks belong?",
+      [
+        "At the boundary where they're exposed",
+        "In the prompts of the agents that call them",
+        "Nowhere: MCP handles permissions",
+        "In your model's instructions"
+      ],
+      "A tool exposed to other agents is exposed to whoever controls them.",
+      "docs/deployment-patterns.md#what-starts-it-and-who-waits"
+    ]
+  ]
+}

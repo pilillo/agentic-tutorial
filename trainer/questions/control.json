@@ -1,0 +1,201 @@
+{
+  "id": "control",
+  "name": "Tools, approval and sandboxes",
+  "sheet": [
+    "<b>Whether a tool gets called is up to the model; whether it runs is up to the harness.</b>",
+    "What needs a person is decided by <b>code</b> (tool names, a rule on arguments), not by the model.",
+    "Three layers: <b>visibility</b> (hide the tool), <b>policy</b> (a hook that blocks and logs), <b>approval</b> (pause the run).",
+    "Model-written code runs in a <b>sandbox</b>: no network, read-only FS, no credentials, limits enforced from outside, fresh per run.",
+    "A container <b>shares the host kernel</b>. For untrusted code from strangers: gVisor, a microVM or a hosted sandbox.",
+    "MCP: <code>tools/list</code> + <code>tools/call</code>. Descriptions are someone else's prompts; results are untrusted input."
+  ],
+  "questions": [
+    [
+      "Same model, prompt and tools: switching the harness's API changed whether the model asked for a rollback. What does the chapter conclude?",
+      [
+        "Whether it runs must be the harness's call",
+        "Chat Completions is unsafe for actions",
+        "Thinking must be on for any action tool",
+        "Approval isn't needed if the model only advises"
+      ],
+      "Whether a tool gets called is up to the model; whether it runs is up to the harness. The approval check sits in run_tool, between the request and your system.",
+      "docs/agent-control.md#asking-a-person-first"
+    ],
+    [
+      "In the Part I harness, a person answers 'no' to a rollback. What happens?",
+      [
+        "The reason goes back as the tool result",
+        "The run stops with an exception",
+        "The tool runs in dry-run mode instead",
+        "The model is told to retry the same call"
+      ],
+      "A 'no' never reaches the tool. The model used it: it didn't retry, and escalated, quoting the reason.",
+      "docs/agent-control.md#asking-a-person-first"
+    ],
+    [
+      "What is the weakness of approval through input() in the Part I harness?",
+      [
+        "It blocks, and dies with the process",
+        "It can only approve reading tools",
+        "It shows the approval to the model first",
+        "It can't display the tool's arguments"
+      ],
+      "The person must be at that terminal, and if the process dies while it waits, the run is lost. PydanticAI returns the pending call; LangGraph pauses the run in a checkpoint.",
+      "docs/agent-control.md#asking-a-person-first"
+    ],
+    [
+      "In PydanticAI lesson 12, which layer gives the strongest guarantee that a customer can't trigger issue_refund?",
+      [
+        "Visibility: hide it with prepare=",
+        "Policy: a before_tool_execute hook",
+        "Approval: raise ApprovalRequired",
+        "A rule in the system prompt"
+      ],
+      "The model can't call, or be tricked into calling, a tool it doesn't know exists.",
+      "pydantic-ai/docs/12-tool-permissions.md#the-idea"
+    ],
+    [
+      "'Never order more than 20 copies' is written in the instructions. What does the lesson say about it?",
+      [
+        "It's a suggestion; a hook makes it a rule",
+        "It is enough, as long as the model is large enough",
+        "It beats a hook, as it's read every step",
+        "It belongs in the tool description"
+      ],
+      "A before_tool_execute hook with SkipToolExecution enforces it, and the message becomes the tool result so the model can explain the limit.",
+      "pydantic-ai/docs/12-tool-permissions.md#what-can-go-wrong"
+    ],
+    [
+      "The approved 66 EUR order appears twice in the audit log. Why?",
+      [
+        "The hook runs on every attempt",
+        "The order was really placed twice",
+        "The model called the tool twice",
+        "The resume duplicated the history"
+      ],
+      "Once when the call paused, once when it ran after approval. For a real audit trail, log the outcome too, for example with an after_tool_execute hook.",
+      "pydantic-ai/docs/12-tool-permissions.md#run-it"
+    ],
+    [
+      "How do you avoid approval fatigue?",
+      [
+        "Thresholds, so approvals are rare",
+        "Approval for every single tool call",
+        "Let the model approve low-risk calls",
+        "Batch them into one daily review"
+      ],
+      "If everything needs approval, people click yes without reading. Also show the validated arguments and their effect, not the model's description.",
+      "pydantic-ai/docs/12-tool-permissions.md#what-can-go-wrong"
+    ],
+    [
+      "Which resource matters most to take away from model-written code to stop data leaving?",
+      [
+        "The network",
+        "The CPU",
+        "The process count",
+        "The working directory"
+      ],
+      "Or allow only a list of hosts, through a proxy. A prompt injection that reads a secret also needs to send it somewhere.",
+      "docs/production/08-sandboxes.md#what-a-sandbox-has-to-take-away"
+    ],
+    [
+      "Why is a hardened Docker container the weakest real sandbox?",
+      [
+        "It shares the host kernel",
+        "It can't limit memory use",
+        "It always has network access",
+        "It can only run as root"
+      ],
+      "One kernel bug is an escape. gVisor puts a user-space kernel in between; a microVM (Firecracker, Kata) runs a separate kernel.",
+      "docs/production/08-sandboxes.md#the-options-from-weakest-to-strongest-isolation"
+    ],
+    [
+      "You run code from many users you don't know. Which isolation does the checklist ask for?",
+      [
+        "Stronger than a container",
+        "A subprocess with OS limits",
+        "A hardened container with seccomp",
+        "The agent's process, with a timeout"
+      ],
+      "gVisor, a microVM, or a hosted sandbox. Model-written code never runs in the agent's own process.",
+      "docs/production/08-sandboxes.md#checklist"
+    ],
+    [
+      "How do coding agents such as Claude Code and Codex CLI sandbox commands on a developer's machine?",
+      [
+        "An OS sandbox: folder and network rules",
+        "A fresh Docker container started for every command",
+        "A microVM for each session",
+        "They ask approval for every command"
+      ],
+      "Seatbelt on macOS, bubblewrap on Linux. A container per command would be too slow and would hide the files the agent is meant to change.",
+      "docs/production/08-sandboxes.md#how-coding-agents-do-it"
+    ],
+    [
+      "A sandboxed tool times out after 10 seconds. What should the model see?",
+      [
+        "A result saying it was stopped",
+        "Nothing: the run ends with an error",
+        "The sandbox's stderr and host paths",
+        "The previous successful result"
+      ],
+      "Such as 'stopped: still running after 10s'. A failure is a result for the model, like any tool failure in the agent loop.",
+      "docs/production/08-sandboxes.md#where-the-sandbox-sits-in-an-agent"
+    ],
+    [
+      "Which two MCP messages map onto the two halves of registering a tool?",
+      [
+        "tools/list and tools/call",
+        "initialize and shutdown",
+        "prompts/get and resources/read",
+        "tools/register and tools/execute"
+      ],
+      "tools/list returns name, description and inputSchema; tools/call runs the tool and returns the result. The loop doesn't change.",
+      "docs/agent-control.md#tools-from-somewhere-else-mcp"
+    ],
+    [
+      "What changes when a tool comes from someone else's MCP server?",
+      [
+        "Who wrote it, and what you can trust",
+        "Nothing: to the loop it equals a local function",
+        "The model can call it directly",
+        "The protocol verifies its results"
+      ],
+      "Its descriptions are someone else's prompts, its results are untrusted, and it acts with its own permissions. Connect only servers you trust, with the narrowest credentials.",
+      "docs/agent-control.md#tools-from-somewhere-else-mcp"
+    ],
+    [
+      "A stream agent must never change anything. Where is that enforced most safely?",
+      [
+        "Read-only credentials on the server",
+        "A client-side filter of tool names",
+        "Firm wording in the agent's instructions",
+        "The tools' descriptions"
+      ],
+      "Put read and write tools on different servers or credentials. A configuration mistake in a client filter exposes write tools; a missing credential can't.",
+      "docs/production/07-shared-tools.md#split-read-and-write-tools-by-server"
+    ],
+    [
+      "Why are MCP-served prompts a risk for a production agent?",
+      [
+        "The server owner can change your agent",
+        "They can't contain any variables",
+        "They are sent only on the first step of a run",
+        "The client caches them forever"
+      ],
+      "Whoever controls the server controls your instructions, and changes them without a release on your side. Version them and record the version with each output.",
+      "docs/production/07-shared-tools.md#tool-results-are-untrusted-input-too"
+    ],
+    [
+      "A shared lookup tool fails in a stream agent. What contract does the book recommend?",
+      [
+        "An explicit status, and a safe default in code",
+        "Raise, so the job restarts",
+        "Let the model guess what happened from the error",
+        "Retry the tool until it succeeds"
+      ],
+      "The tool returns e.g. {\"status\": \"unavailable\"}, the output has a field like known_issue_checked, and a rule applies the safe default when it is false.",
+      "docs/production/07-shared-tools.md#the-two-kinds-of-agent-load-a-tool-very-differently"
+    ]
+  ]
+}

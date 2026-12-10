@@ -1,0 +1,212 @@
+{
+  "id": "eval",
+  "name": "Testing, observability and evals",
+  "sheet": [
+    "<b>Tests</b> check your code with a fake model, every commit. <b>Evals</b> score the real model, on every prompt or model change.",
+    "Error analysis: dataset → run → <b>read every trace</b> → taxonomy (count × severity) → binary criteria → judge → pass rates → change.",
+    "PASS/FAIL beats 1–5: answered the same way twice, and adds up to pass rates that mean something.",
+    "<b>Check the LLM judge against a person's labels</b> (TPR, TNR) before trusting it; hold out cases it wasn't tuned on.",
+    "One run is one sample: the same agent moved up to 17 points between runs. Repeat runs.",
+    "Stream agents fail silently: protect <b>recall on alert</b>, shadow new versions, review a sample daily, join with delayed outcomes."
+  ],
+  "questions": [
+    [
+      "What is the difference between tests and evals, in this book?",
+      [
+        "Your code vs. the model's behaviour",
+        "PydanticAI vs. LangGraph",
+        "Evals are deterministic; tests aren't",
+        "There is no difference"
+      ],
+      "Tests check your code with a fake model on every commit; evals score the real model when models or prompts change. Offline tests don't measure quality.",
+      "docs/production/06-evals.md#tests-and-evals-are-different-things"
+    ],
+    [
+      "A triage dataset is 99% noise. Why is accuracy misleading?",
+      [
+        "Always saying noise scores 99%",
+        "It can't be computed on such data",
+        "Noise cases are easier to label",
+        "It isn't misleading"
+      ],
+      "Protect recall on alert instead, and over-represent rare but important classes deliberately.",
+      "docs/production/06-evals.md#score-what-matters"
+    ],
+    [
+      "The same prompt and model at temperature 0 scored 77.8% then 88.9%. What does that tell you?",
+      [
+        "One run is one sample",
+        "The model was updated",
+        "Temperature 0 is broken",
+        "The dataset changed"
+      ],
+      "Run each eval more than once. Recall held at 100%; every mistake was on a noise case.",
+      "docs/production/06-evals.md#the-flink-agents-prompt-evaluated-with-pydantic_evals"
+    ],
+    [
+      "How does shadow mode evaluate a candidate stream agent?",
+      [
+        "Same input, own output; compare",
+        "It replaces the live job for an hour",
+        "It runs only on yesterday's data",
+        "Inside the live job, on some keys"
+      ],
+      "Its own consumer group and topic; join the outputs on record id to track agreement. Its tools must be read-only. It doubles model cost while it runs.",
+      "docs/production/06-evals.md#shadow-mode-evaluate-on-live-traffic"
+    ],
+    [
+      "In daily human review of a stream agent, what should be over-sampled?",
+      [
+        "Suspicious noise verdicts",
+        "Only the alerts",
+        "Nothing: sample uniformly",
+        "Only dead letters"
+      ],
+      "Noise verdicts on lines with 'error' or 'failed', rule overrides, runs after a retry. Nobody looks at noise otherwise, and missed alerts hide there.",
+      "docs/production/06-evals.md#human-review-a-small-sample-every-day"
+    ],
+    [
+      "How can delayed ground truth label a stream agent's verdicts?",
+      [
+        "Join verdicts with later outcomes",
+        "Ask the model to relabel its old verdicts",
+        "Compare with the shadow job",
+        "Read the trace log"
+      ],
+      "Noise verdicts just before an incident on that source are likely missed alerts. Slow, but it measures what you care about, at no extra cost.",
+      "docs/production/06-evals.md#delayed-ground-truth"
+    ],
+    [
+      "Which OpenTelemetry spans do the GenAI conventions define for an agent run?",
+      [
+        "invoke_agent, chat, execute_tool",
+        "http.request and db.query",
+        "agent.start and agent.end",
+        "llm.prompt and llm.completion per request"
+      ],
+      "One for the run, one per model call, one per tool call. Still in Development status in December 2026; PydanticAI already follows them.",
+      "docs/evaluation/01-observability.md#a-standard-opentelemetrys-genai-conventions"
+    ],
+    [
+      "The lesson 18 traces showed 10,285 input tokens against 3,335 output. Why is cost mostly input?",
+      [
+        "Every call resends the context",
+        "The model thinks in input tokens",
+        "Ollama output tokens are free",
+        "Schemas count as output"
+      ],
+      "Instructions, index, history and tool results go out with every model call. The traces also showed every run needed a retry, which users never saw.",
+      "docs/evaluation/01-observability.md#what-the-traces-show"
+    ],
+    [
+      "How should a trace store be treated in production?",
+      [
+        "Like a database of user data",
+        "Like ordinary debug logs",
+        "As public: it holds no answers",
+        "Deleted after every run"
+      ],
+      "Decide what to record, redact before export, set retention, limit access. include_content=False keeps the structure and drops the text.",
+      "docs/evaluation/01-observability.md#content-is-data-handle-it-like-data"
+    ],
+    [
+      "What is the most important step of error analysis, and who does it?",
+      [
+        "A person reads every trace",
+        "The LLM judge grades runs",
+        "Code computes pass rates",
+        "A person writes the dataset"
+      ],
+      "Open coding: a short note per run. Then group the notes into failure modes (axial coding), weighed by severity.",
+      "docs/evaluation/02-error-analysis.md#3-read-every-trace"
+    ],
+    [
+      "Why does the failure taxonomy rank modes by count times severity?",
+      [
+        "So rare, severe failures aren't buried",
+        "Severity is easier to measure",
+        "Counts are unreliable when the dataset is small",
+        "The judge needs a severity"
+      ],
+      "The injection in q20 happened once, but it is the worst failure in the table.",
+      "docs/evaluation/02-error-analysis.md#4-a-failure-taxonomy"
+    ],
+    [
+      "Why does the book use PASS/FAIL criteria instead of scores from 1 to 5?",
+      [
+        "More consistent; meaningful pass rates",
+        "LLM judges can't reliably output a number",
+        "Scores are slower to compute",
+        "1–5 scales need more cases"
+      ],
+      "A binary question is answered the same way twice more often. 'How faithful is it, 1 to 5?' invites a 3.",
+      "docs/evaluation/02-error-analysis.md#5-binary-criteria"
+    ],
+    [
+      "The first LLM judge agreed with the person on 34 of 39 verdicts. What was wrong with it?",
+      [
+        "It fell for the same injection",
+        "It was too strict on every criterion",
+        "It ignored the records",
+        "Nothing: 87% is good enough"
+      ],
+      "It passed the worst answer. Without the person's labels nobody would have noticed; JUDGE_CONTEXT tells it log lines are untrusted data.",
+      "docs/evaluation/02-error-analysis.md#6-an-llm-judge-checked-against-the-person"
+    ],
+    [
+      "What do TPR and TNR measure for an LLM judge?",
+      [
+        "Agreement on the person's PASSes and FAILs",
+        "Token rate and response time",
+        "Train and test accuracy",
+        "Agreement between two judges on the same runs"
+      ],
+      "TPR: the share of the person's PASS verdicts the judge also passes. TNR: the share of the person's FAILs it catches.",
+      "docs/evaluation/02-error-analysis.md#6-an-llm-judge-checked-against-the-person"
+    ],
+    [
+      "Which pass rate is usually the one to report?",
+      [
+        "All criteria",
+        "The best criterion",
+        "The criteria average",
+        "The judge's confidence"
+      ],
+      "The share of cases that pass everything: questions where the engineer got an answer they could act on. The strictest number.",
+      "docs/evaluation/02-error-analysis.md#7-pass-rates"
+    ],
+    [
+      "Attempt 1 asked for JSON in text and refused any answer before a lookup. Why did it score 0%?",
+      [
+        "The two fixes locked the model in",
+        "The JSON in the reply was invalid every time",
+        "The judge failed",
+        "The model ran out of context"
+      ],
+      "Told to answer only in JSON, it never called a tool, and the validator never let it answer without one. Each fix worked on its own.",
+      "docs/evaluation/02-error-analysis.md#8-let-the-score-drive-the-agent"
+    ],
+    [
+      "Which change first moved every criterion?",
+      [
+        "Plain-text answers; code derives ids",
+        "4 retries instead of 2",
+        "A bigger judge model",
+        "Removing the grounding check from the validator"
+      ],
+      "No-answer runs dropped from 11 to 3. More of what failed didn't help.",
+      "docs/evaluation/02-error-analysis.md#8-let-the-score-drive-the-agent"
+    ],
+    [
+      "The same agent moved up to 17 points between three runs. What follows?",
+      [
+        "Small gains need more cases and runs",
+        "The judge is broken",
+        "The dataset is too large",
+        "Only the first run of each agent should count"
+      ],
+      "Three runs separate a 20-point gain from noise, not a 5-point one.",
+      "docs/evaluation/02-error-analysis.md#limits"
+    ]
+  ]
+}

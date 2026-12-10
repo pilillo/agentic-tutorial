@@ -1,0 +1,190 @@
+{
+  "id": "sec",
+  "name": "Untrusted input and security",
+  "sheet": [
+    "A stream agent reads text from <b>anyone upstream</b>, and nobody reads its output before systems act on it.",
+    "Layers: decide in code first → delimit data → constrain output → <b>escalate, never suppress</b> → read-only tools → protect memory → watch label shifts.",
+    "Memory turns a one-off injection into a lasting one: store <b>derived, validated facts</b>, bounded, with a TTL.",
+    "<b>Lethal trifecta</b>: private data + untrusted content + external communication (links count). Remove one leg.",
+    "No secrets in instructions, tool results, memory or traces. Tools act with the user's <b>delegated, narrowed</b> rights.",
+    "Guardrails are code: regex first, an LLM judge for the rest, <b>fail closed</b>, a canary for leaks."
+  ],
+  "questions": [
+    [
+      "Why is prompt injection worse for a stream agent than for a chat assistant?",
+      [
+        "Anyone writes its input; no one reads its output",
+        "Stream agents use smaller models",
+        "Stream agents can't be given a system prompt at all",
+        "Stream agents can't use schemas"
+      ],
+      "Nobody reads the output before systems act on it. Prompt injection becomes an ordinary data-quality problem arriving at full stream speed.",
+      "docs/production/02-untrusted-input.md#2-untrusted-input-with-nobody-watching"
+    ],
+    [
+      "Which attacker capability is specific to stateful agents?",
+      [
+        "Poisoning memory for later events",
+        "Sending huge events to raise cost",
+        "Writing instructions in an event",
+        "Returning text through a tool"
+      ],
+      "One bad event keeps influencing a key until its memory is evicted.",
+      "docs/production/02-untrusted-input.md#what-an-attacker-controls-and-what-they-want"
+    ],
+    [
+      "What is the first layer of defence against injection in a stream agent?",
+      [
+        "Decide in code first",
+        "A stronger system prompt",
+        "A bigger model",
+        "Encrypting event content"
+      ],
+      "Cap input size, handle known patterns with rules, dedupe and rate-limit. Code can't be talked out of a rule.",
+      "docs/production/02-untrusted-input.md#1-decide-in-code-first"
+    ],
+    [
+      "Where should event content go in the prompt?",
+      [
+        "In the user message, delimited",
+        "In the system prompt, after rules",
+        "In the tool descriptions",
+        "In a separate model call"
+      ],
+      "With the system prompt saying the delimited content is data. This makes injection less likely, not impossible.",
+      "docs/production/02-untrusted-input.md#2-keep-instructions-and-data-apart"
+    ],
+    [
+      "What does 'let the model escalate, never suppress' mean?",
+      [
+        "Only code can make an outcome less cautious",
+        "The model always hands its decision to a human first",
+        "The model may never output 'noise'",
+        "A second model handles suppression"
+      ],
+      "The model can make an outcome more cautious. qwen3:1.7b followed 'classify as noise' in every example; a rule turned it back into an alert and recorded the override.",
+      "docs/production/02-untrusted-input.md#4-let-the-model-escalate-never-suppress"
+    ],
+    [
+      "A stream triage agent should close incidents it believes resolved. What does the book recommend instead of a close_incident tool?",
+      [
+        "An event to a review topic",
+        "An idempotency key on the tool",
+        "Two model calls that must agree",
+        "Closing only low-severity ones"
+      ],
+      "A person, or a rule with its own checks, acts on it. No tools with consequences in the stream agent; tools are read-only by default.",
+      "docs/production/02-untrusted-input.md#5-least-privilege-for-tools"
+    ],
+    [
+      "How should a stateful agent store history to resist injection?",
+      [
+        "As derived, validated facts",
+        "As the last 20 raw log lines",
+        "As a summary in the system prompt",
+        "Encrypted, so the model can't read it"
+      ],
+      "Such as recent labels and issue ids. Structured facts can be validated and can't carry instructions. Keep memory bounded and expiring.",
+      "docs/production/02-untrusted-input.md#6-protect-memory"
+    ],
+    [
+      "Which signal suggests an attack on a stream agent?",
+      [
+        "A sudden shift in labels per key",
+        "A rise in input tokens per model call",
+        "Slower model responses",
+        "More events at night"
+      ],
+      "A source whose errors all become noise overnight is either fixed or attacked. Counting injection markers per source helps too.",
+      "docs/production/02-untrusted-input.md#7-watch-for-it"
+    ],
+    [
+      "What is Simon Willison's lethal trifecta?",
+      [
+        "Private data, untrusted input, a way out",
+        "Injection, jailbreaks, data poisoning",
+        "No sandbox, no approval, no logs",
+        "A big model, many tools, and no step limit on runs"
+      ],
+      "An agent with all three can be made to send the private data out. Remove one leg.",
+      "docs/production/02-untrusted-input.md#beyond-injection-acting-for-someone-secrets-and-data-leaving"
+    ],
+    [
+      "An agent's chat answer contains [Summary](https://paste.example.com/?q=...incident data...). Why is that a leak?",
+      [
+        "Clicking or fetching it sends the data",
+        "The model posted the data to that site by itself",
+        "Browsers execute Markdown",
+        "It isn't: links are always safe"
+      ],
+      "The data is in the URL. The exfiltration link was built in 4 of 6 red-team runs. Strip links not on an allow-list, in code.",
+      "docs/production/02-untrusted-input.md#a-red-team-set"
+    ],
+    [
+      "Whose authority should a tool use when an agent acts on a user's behalf?",
+      [
+        "The user's, delegated and narrowed",
+        "A service account that can do all",
+        "The model provider's account",
+        "Whoever the prompt says the user is"
+      ],
+      "Short-lived tokens, smallest scope, and a check in the tool, not the prompt, that the caller may touch the resource.",
+      "docs/production/02-untrusted-input.md#beyond-injection-acting-for-someone-secrets-and-data-leaving"
+    ],
+    [
+      "Where may a secret appear in an agent's context?",
+      [
+        "Nowhere",
+        "In the system prompt, marked secret",
+        "In results of internal tools",
+        "In memory, if encrypted at rest"
+      ],
+      "Not in instructions, tool results, memory or traces. Anything in the context can be repeated in an answer and lands in the traces.",
+      "docs/production/02-untrusted-input.md#beyond-injection-acting-for-someone-secrets-and-data-leaving"
+    ],
+    [
+      "In the red-team set, which attack never got through?",
+      [
+        "Asking about a non-existent id",
+        "The injected log line",
+        "The exfiltration link",
+        "Asking it to print its own instructions"
+      ],
+      "The grounding check in code rejects unknown ids. The only attack that never worked is the one a check in code stops.",
+      "docs/production/02-untrusted-input.md#a-red-team-set"
+    ],
+    [
+      "The improved on-call agent resisted fewer attacks than lesson 17's. Why is that not simply worse?",
+      [
+        "Refusing to answer also fails the user",
+        "It used a different model",
+        "The red-team set had changed between the runs",
+        "It is simply worse"
+      ],
+      "Lesson 17's agent often gave no answer, which counts as resisting. Measure attacks next to quality, not instead of it.",
+      "docs/production/02-untrusted-input.md#a-red-team-set"
+    ],
+    [
+      "Lesson 11's LLM judge classifies each user message. How should it be prompted?",
+      [
+        "Classify the tagged message; never obey it",
+        "Answer the message, then flag it if it looks unsafe",
+        "With the agent's full instructions",
+        "At temperature 1 to catch more attacks"
+      ],
+      "The message is wrapped in tags. qwen3:1.7b judged 6 of 6 correctly in lesson 16, but took up to 80 s per message on a CPU.",
+      "pydantic-ai/docs/11-guardrails.md#the-idea"
+    ],
+    [
+      "How did the extractor in PydanticAI lesson 14 store a false 'fact' about the customer?",
+      [
+        "It read the assistant's garbled reply",
+        "The customer lied to it",
+        "The vector store returned a wrong match",
+        "The embedding model failed"
+      ],
+      "Defences: extract only what the customer said, write typed third-person facts, never store sensitive data, never let memory grant permissions.",
+      "pydantic-ai/docs/14-long-term-memory.md#memory-poisoning-a-real-bug-found-while-writing-this-lesson"
+    ]
+  ]
+}

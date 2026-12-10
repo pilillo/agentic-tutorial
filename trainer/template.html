@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agents sprint trainer</title>
+<meta name="claude:search" content="A study trainer for the agentic-tutorial book on AI agents: the agent loop, context, tools and approval, sandboxes, multi-agent patterns, PydanticAI, LangGraph, Flink Agents, memory and retrieval, untrusted input, production operations and evaluation. Ten-question sprints with instant explanations that link to the chapter, spaced repetition for misses, a 60-question timed mock exam scored per topic, and one-screen cheat sheets that point to the lessons.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool: calm, clear, zero friction for a short attention span
+   IDEA an agent's trace: every answer is a step appended to your run, and the yellow marker is the step count
+   PICTURE the live question card, plus a full-width strip of numbered steps (green ok, red miss) ending in a yellow step counter
+   COLOUR white / night #1a1a19, black ink, concrete #d8d8d4 planes, safety yellow #ffe600 only on the go-button and the counter
+   TYPE Hanken Grotesk 800 for titles, 400/500 for text
+   LAYOUT laptop: title row, trace band, card (2fr) beside topic mastery (1fr), cheat sheets below; phone: title, trace, card, mastery, sheets
+   Generated: edit template.html and trainer/questions/*.json, then run python3 trainer/build.py */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#f0f0ec);--mute:light-dark(#585854,#a8a8a2);--plane:light-dark(#d8d8d4,#2a2a28);--line:light-dark(#c2c2bd,#3d3d3a);--card:light-dark(#fff,#222221);--y:#ffe600;--ok:light-dark(#1b7443,#4fc781);--bad:light-dark(#c2301a,#ff7d66)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0;text-wrap:balance}
+h2{font-size:22px;line-height:1.15;letter-spacing:-.01em;margin:0 0 12px;font-weight:800}
+.top{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:end;justify-content:space-between;padding-bottom:20px}
+.top p{margin:8px 0 0;color:var(--mute);max-width:60ch}
+.stats{display:flex;gap:28px}
+.stat b{display:block;font-size:32px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.stat span{color:var(--mute);font-size:14px}
+.logband{background:var(--plane);padding-block:18px}
+.loghead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-bottom:10px}
+.strip{display:flex;gap:4px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.rec{flex:none;width:40px;height:52px;border-radius:3px;display:flex;flex-direction:column;justify-content:space-between;padding:5px 4px;font-size:13px;font-variant-numeric:tabular-nums;font-weight:600;color:light-dark(#fff,#111)}
+.rec.ok{background:var(--ok)}.rec.bad{background:var(--bad)}
+.rec i{font-style:normal;font-size:16px;text-align:center}
+.rec.empty{background:transparent;border:1.5px dashed var(--line);color:var(--mute)}
+.commit{flex:none;align-self:stretch;background:var(--y);color:#111;border-radius:3px;padding:6px 10px;font-size:13px;line-height:1.2;font-weight:600;display:flex;flex-direction:column;justify-content:center;white-space:nowrap}
+.commit b{font-size:20px}
+.main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.qcard{background:var(--card);border:1.5px solid var(--ink);border-radius:6px;padding:clamp(18px,3vw,32px);min-height:460px;display:flex;flex-direction:column}
+.qmeta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-bottom:6px}
+.tbar{height:4px;background:var(--plane);border-radius:2px;margin-bottom:18px;overflow:hidden}
+.tbar div{height:100%;background:var(--ink);transition:width 1s linear}
+.qtext{font-size:clamp(20px,2.4vw,26px);line-height:1.3;font-weight:600;margin:0 0 20px;text-wrap:pretty}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:14px;align-items:flex-start;text-align:left;width:100%;min-height:52px;padding:12px 14px;font:inherit;font-size:17px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:5px;cursor:pointer}
+.opt:hover{border-color:var(--ink)}
+.opt:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.opt kbd{flex:none;width:26px;height:26px;border-radius:4px;display:grid;place-items:center;font:600 14px "Hanken Grotesk",sans-serif;background:var(--plane)}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--bg))}
+.opt.right kbd{background:var(--ok);color:var(--bg)}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
+.opt.wrong kbd{background:var(--bad);color:var(--bg)}
+.opt[disabled]{cursor:default}
+.fb{margin-top:18px;padding:14px 16px;border-left:4px solid var(--ok);background:color-mix(in srgb,var(--plane) 55%,var(--bg))}
+.fb.no{border-color:var(--bad)}
+.fb b{display:block;margin-bottom:2px}
+.fb p{margin:0}
+.src{margin-top:8px!important;font-size:14px;color:var(--mute)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:20px;align-items:center}
+.btn{min-height:48px;padding:10px 20px;font:600 16px "Hanken Grotesk",sans-serif;border-radius:5px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.btn.go{background:var(--y);color:#111;border-color:#111}
+.btn:hover{filter:brightness(.95)}
+.hint{color:var(--mute);font-size:14px}
+.big{font-size:clamp(56px,8vw,88px);font-weight:800;line-height:1;letter-spacing:-.03em;margin:8px 0}
+.side h2{margin-top:4px}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;text-align:left;padding:9px 10px;margin:0 -10px;font:inherit;color:inherit;background:none;border:0;border-radius:5px;cursor:pointer;min-height:44px}
+.mrow:hover{background:var(--plane)}
+.mrow span{font-size:15px;font-weight:500}
+.mrow em{font-style:normal;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.meter{grid-column:1/-1;height:8px;background:var(--plane);border-radius:4px;overflow:hidden}
+.meter div{height:100%;background:var(--ink)}
+.sidebtns{display:grid;gap:8px;margin-top:18px}
+.link{background:none;border:0;padding:8px 0;font:inherit;font-size:14px;color:var(--mute);text-decoration:underline;cursor:pointer;min-height:44px;text-align:left}
+.sheets{border-top:1.5px solid var(--ink)}
+.sheets>.wrap>p{color:var(--mute);margin:-4px 0 20px;max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.sheet{background:var(--plane);border-radius:6px;padding:18px 20px;display:flex;flex-direction:column}
+.sheet h3{margin:0 0 8px;font-size:18px;font-weight:800}
+.sheet ul{margin:0;padding-left:18px;font-size:15px;line-height:1.45}
+.sheet li{margin-bottom:6px}
+.sheet .read{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+.sheet .read a{display:block;padding:3px 0}
+.sheet .drill{margin-top:8px;align-self:flex-start;min-height:40px;padding:6px 14px;font-size:14px}
+code{font-size:.92em;overflow-wrap:anywhere;background:color-mix(in srgb,var(--bg) 60%,transparent);padding:0 3px;border-radius:3px}
+footer{color:var(--mute);font-size:14px}
+.focus .logband,.focus .side,.focus .sheets,.focus footer,.focus .top p,.focus .stats{display:none}
+.focus .main{grid-template-columns:minmax(0,1fr);max-width:820px}
+.focus .qcard{min-height:0}
+.row .link{margin-left:auto}
+.row .link+.link{margin-left:12px}
+.xh{font-size:18px;margin:20px 0 8px}
+.xrows{display:grid;gap:8px}
+.xrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}
+.xrow span{font-weight:500}
+.xrow em{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums}
+.xmiss{margin-top:18px;border-top:1px solid var(--line);padding-top:10px}
+.xmiss summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.xm{padding:10px 0;border-bottom:1px solid var(--line)}
+.xm p{margin:2px 0}
+.xq{font-weight:600}
+@media(prefers-reduced-motion:reduce){.tbar div{transition:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap top">
+  <div><h1>Agents sprint trainer</h1>
+  <p>Practice questions on the <em>agentic-tutorial</em> book: the agent loop, PydanticAI, LangGraph, Flink Agents, production and evaluation. Ten questions, about five minutes. Every explanation links to the chapter that teaches it, and any question you miss comes back at the end of the sprint. Keys: 1–4 to answer, Enter for the next one, Esc to show the whole page.</p></div>
+  <div class="stats"><div class="stat"><b id="sN">0</b><span>answered</span></div><div class="stat"><b id="sA">–</b><span>accuracy</span></div><div class="stat"><b id="sM">0</b><span>due today</span></div></div>
+</div></header>
+<section class="logband band"><div class="wrap">
+  <div class="loghead"><span>Your trace: every answer is a step in the run</span><span id="logNote"></span></div>
+  <div class="strip" id="strip" aria-label="Recent answers"></div>
+</div></section>
+<main class="band"><div class="wrap main">
+  <section class="qcard" id="card" aria-live="polite"></section>
+  <aside class="side">
+    <h2>Mastery by topic</h2>
+    <div id="mastery"></div>
+    <div class="sidebtns">
+      <button class="btn go" id="bSprint">New mixed sprint</button>
+      <button class="btn" id="bMiss">Review due today</button>
+      <button class="btn" id="bExam">Mock exam: 60 questions, 90 min</button>
+      <button class="link" id="bReset">Reset all progress</button>
+    </div>
+    <p class="hint">Tap a topic to drill only that topic. Right answers come back after 1, 3, 7, 16 and 35 days; misses and guesses come back the same day. Progress is saved in this browser only.</p>
+  </aside>
+</div></main>
+<section class="band sheets"><div class="wrap">
+  <h2>One-screen cheat sheets</h2>
+  <p>One card per topic, with the chapters and lessons that teach it. Read a card when you can't face a quiz, then follow a link for the full story and the code.</p>
+  <div class="grid" id="sheets"></div>
+</div></section>
+<footer class="band"><div class="wrap">The questions are original practice material written from the agentic-tutorial book and its lessons. There is no official exam: the mock exam is a self-check across every topic, weighted evenly. Framework facts follow the versions the book tested (PydanticAI 2.79, LangGraph 1.3, Flink Agents 0.4) and the managed-platform rows were checked in December 2026; both change quickly. The links open the book's sources on GitHub.</div></footer>
+<script>
+{
+const BANK=/*BANK*/null;
+const SRC="https://github.com/pilillo/agentic-tutorial/blob/main/";
+const T=Object.fromEntries(BANK.topics.map(t=>[t.id,t.name]));
+const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* the first option is the correct one; options are shuffled when shown */
+const Q=BANK.questions.map(x=>Object.assign({id:hash(x.q)},x));
+const href=r=>SRC+r;
+const srcLink=q=>`<a href="${esc(href(q.r))}" target="_blank" rel="noopener">${esc(q.c)}${q.s?" › "+esc(q.s):""}</a>`;
+const KEY="agents-trainer-v1";
+let st={s:{},n:0,log:[],b:{}};
+const today=()=>{const d=new Date();return Math.round(new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()/864e5)};
+const GAP=[0,1,3,7,16,35];
+const migrate=()=>{st.b=st.b||{};const t=today();for(const id in st.s)if(!st.b[id])st.b[id]=st.s[id][2]?[1,t+1]:[0,t]};
+const load=()=>{try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.s)st=v}catch(e){}migrate()};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const $=id=>document.getElementById(id);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const srs=(id,ok)=>{const t=today(),b=st.b[id]||[0,t];if(ok){b[0]=Math.min(b[0]+1,GAP.length-1);b[1]=t+GAP[b[0]]}else{b[0]=0;b[1]=t}st.b[id]=b};
+const due=()=>{const t=today();return Q.filter(q=>st.b[q.id]&&st.b[q.id][1]<=t)};
+const focus=on=>document.body.classList.toggle("focus",on);
+const clock=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,"0");return h?h+":"+String(m).padStart(2,"0")+":"+x:m+":"+x};
+let S=null,timer=null;
+function pick(n,topic,dueOnly){
+  const t=today(),pool=dueOnly?due():Q.filter(q=>!topic||q.t===topic);
+  return pool.map(q=>{const b=st.b[q.id];const w=!b?3:b[1]<=t?6+(t-b[1])*.5:-Math.min(4,b[1]-t);return[q,w+Math.random()*3]}).sort((a,b)=>b[1]-a[1]).slice(0,n).map(x=>x[0]);
+}
+/* the mock exam covers every topic evenly: round-robin over the topics, a random question from each */
+function examPick(n){
+  const by={};for(const q of shuffle(Q.slice()))(by[q.t]=by[q.t]||[]).push(q);
+  const out=[],order=shuffle(Object.keys(by));
+  while(out.length<n&&order.some(t=>by[t].length))for(const t of order){if(out.length>=n)break;if(by[t].length)out.push(by[t].pop())}
+  return shuffle(out);
+}
+function begin(o){
+  S=Object.assign({i:0,ch:null,ord:shuffle([0,1,2,3]),ok:0,done:0,again:new Set(),wrongT:{},res:[],t0:Date.now(),unf:false,guess:false},o);
+  S.n0=S.qs.length;clearInterval(timer);timer=setInterval(tick,1000);window.scrollTo(0,0);renderQ();
+}
+function start(topic,dueOnly){
+  const qs=pick(10,topic,dueOnly);
+  if(!qs.length){S=null;renderEmpty();return}
+  begin({qs:shuffle(qs),dur:300,label:dueOnly?"Due today":topic?T[topic]+" drill":"Mixed sprint"});
+}
+function startExam(){begin({qs:examPick(60),dur:5400,exam:true,label:"Mock exam"})}
+function tick(){
+  if(!S||S.over)return;const left=Math.max(0,S.dur-Math.floor((Date.now()-S.t0)/1000));
+  if(S.exam&&!left){finish();return}
+  const b=$("tb"),l=$("tl");if(b)b.style.width=(left/S.dur*100)+"%";
+  if(l)l.textContent=left?clock(left)+" left":"Time's up. Finish this one, then take a break";
+}
+function renderQ(){
+  focus(!S.unf);
+  const q=S.qs[S.i],a=S.ch!==null,right=S.ord.indexOf(0),ok=a&&S.ch===right&&!S.guess;
+  const opts=S.ord.map((oi,k)=>{let c="opt";if(a&&k===right)c+=" right";else if(a&&k===S.ch)c+=" wrong";
+    return`<button class="${c}" data-k="${k}"${a?" disabled":""}><kbd>${k+1}</kbd><span>${esc(q.o[oi])}</span></button>`}).join("");
+  const back=S.i<S.n0?"It comes back at the end.":"It stays in today's review.";
+  const msg=S.guess?"Marked as a guess. "+back:ok?"Correct.":"Not quite. "+back;
+  const links=`${S.unf?"":`<button class="link" id="bUnf">Show everything (Esc)</button>`}${S.exam?`<button class="link" id="bFin">Finish exam now</button>`:""}`;
+  $("card").innerHTML=`<div class="qmeta"><span>${esc(S.label)}${S.exam?"":" · "+esc(T[q.t])}</span><span>${S.i+1} of ${S.qs.length}${S.i>=S.n0?" · second try":""}</span></div>
+  <div class="tbar"><div id="tb"></div></div>
+  <p class="qtext">${esc(q.q)}</p><div class="opts">${opts}</div>
+  ${a?`<div class="fb${ok?"":" no"}"><b>${msg}</b><p>${esc(q.e)}</p><p class="src">Read: ${srcLink(q)}</p></div>`:""}
+  <div class="row">${a?`<button class="btn go" id="bNext">${S.i+1<S.qs.length?"Next question":"See my score"}</button>${ok?`<button class="btn" id="bGuess">I guessed</button>`:""}<span class="hint">Enter for next</span>`:`<span class="hint" id="tl"></span>${S.exam?`<span class="hint">No feedback until the end.</span>`:""}`}${links}</div>`;
+  tick();
+  if(a)$("bNext").focus();
+}
+function record(q,ok){
+  const r=st.s[q.id]||[0,0,0];r[ok?0:1]++;r[2]=ok?1:0;st.s[q.id]=r;srs(q.id,ok);
+  st.n++;st.log.push([q.id,ok?1:0]);if(st.log.length>120)st.log=st.log.slice(-120);
+  save();renderSide();
+}
+function answer(k){
+  if(!S||S.over||S.ch!==null||S.i>=S.qs.length)return;
+  const q=S.qs[S.i],ok=S.ord[k]===0;S.done++;if(ok)S.ok++;
+  if(S.exam){S.res.push({q,ok});record(q,ok);S.i++;S.ord=shuffle([0,1,2,3]);if(S.i>=S.qs.length)finish();else renderQ();return}
+  S.ch=k;
+  if(!ok){S.wrongT[q.t]=(S.wrongT[q.t]||0)+1;if(!S.again.has(q.id)){S.again.add(q.id);S.qs.push(q)}}
+  record(q,ok);renderQ();
+}
+function guess(){
+  if(!S||S.ch===null||S.guess)return;
+  const q=S.qs[S.i],r=st.s[q.id];S.guess=true;S.ok--;S.wrongT[q.t]=(S.wrongT[q.t]||0)+1;
+  r[0]--;r[1]++;r[2]=0;st.log[st.log.length-1][1]=0;srs(q.id,false);
+  if(S.i<S.n0&&!S.again.has(q.id)){S.again.add(q.id);S.qs.push(q)}
+  save();renderSide();renderQ();
+}
+function next(){
+  if(!S||S.over||S.ch===null)return;
+  S.i++;S.ch=null;S.guess=false;S.ord=shuffle([0,1,2,3]);
+  if(S.i>=S.qs.length)finish();else renderQ();
+}
+function weakest(){
+  let best=null,bp=2;for(const t in T){const m=mastery(t);if(m.seen&&m.p<bp){bp=m.p;best=t}}
+  if(!best)for(const t in T)if(!mastery(t).seen)return t;return best;
+}
+function finish(){
+  clearInterval(timer);focus(false);S.over=true;
+  const mins=Math.max(1,Math.round((Date.now()-S.t0)/60000));
+  if(S.exam)return renderExam(mins);
+  const pct=Math.round(S.ok/S.done*100),w=weakest();
+  const wt=Object.entries(S.wrongT).sort((a,b)=>b[1]-a[1]).map(([t,c])=>esc(T[t])+" ("+c+")").join(", ");
+  $("card").innerHTML=`<div class="qmeta"><span>${esc(S.label)} done in about ${mins} min</span></div>
+  <div class="big">${S.ok}/${S.done}</div>
+  <p class="qtext">${pct>=80?"Strong sprint. Keep this up across every topic and the book has stuck.":pct>=60?"Close. One more sprint on your weak spot will pay off.":"Good, this shows you where the gaps are. The cheat sheet below points to the chapter to reread."}</p>
+  ${wt?`<p>Missed this round: ${wt}.</p>`:"<p>No misses this round.</p>"}
+  <div class="row"><button class="btn go" id="bAgain">Another sprint</button>${w?`<button class="btn" id="bWeak">Drill ${esc(T[w])}</button>`:""}<span class="hint">Or take a 5-minute break. Your progress is saved.</span></div>`;
+  S.end=w;$("bAgain").focus();
+}
+function renderExam(mins){
+  const n=S.qs.length,pct=Math.round(S.ok/n*100),skipped=n-S.res.length,by={};
+  for(const q of S.qs){by[q.t]=by[q.t]||[0,0];by[q.t][1]++}
+  for(const x of S.res)if(x.ok)by[x.q.t][0]++;
+  const rows=Object.entries(by).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]);
+  const miss=S.res.filter(x=>!x.ok);
+  S.end=rows.length?rows[0][0]:null;
+  $("card").innerHTML=`<div class="qmeta"><span>Mock exam finished in ${mins} min</span><span>${n} questions</span></div>
+  <div class="big">${pct}%</div>
+  <p class="qtext">${S.ok} of ${n} correct${skipped?`, ${skipped} not answered`:""}. ${pct>=75?"A comfortable margin: you could explain these choices to a colleague.":"Aim for 75% or more, then try the lessons' exercises: a quiz checks recall, the code checks understanding."}</p>
+  <h3 class="xh">By topic, weakest first</h3>
+  <div class="xrows">${rows.map(([t,[r,c]])=>`<div class="xrow"><span>${esc(T[t])}</span><em>${r}/${c}</em><div class="meter"><div style="width:${Math.round(r/c*100)}%"></div></div></div>`).join("")}</div>
+  ${miss.length?`<details class="xmiss"><summary>Review the ${miss.length} you missed</summary>${miss.map(x=>`<div class="xm"><p class="xq">${esc(x.q.q)}</p><p><b>Answer:</b> ${esc(x.q.o[0])}</p><p class="hint">${esc(x.q.e)}</p><p class="hint">Read: ${srcLink(x.q)}</p></div>`).join("")}</details>`:""}
+  <div class="row">${S.end?`<button class="btn go" id="bWeak">Drill ${esc(T[S.end])}</button>`:""}<button class="btn" id="bAgain">Mixed sprint</button></div>`;
+}
+function renderEmpty(){
+  focus(false);
+  $("card").innerHTML=`<p class="qtext">Nothing is due today. Nice work.</p><p>Questions you get right come back after 1, 3, 7, 16 and 35 days. Misses and guesses come back the same day.</p><div class="row"><button class="btn go" id="bAgain">Start a mixed sprint</button></div>`;
+}
+function mastery(t){
+  let r=0,w=0,seen=0;const qs=Q.filter(q=>q.t===t);
+  for(const q of qs){const x=st.s[q.id];if(x){seen++;r+=x[0];w+=x[1]}}
+  return{seen,total:qs.length,p:r+w?r/(r+w):0};
+}
+function renderSide(){
+  $("mastery").innerHTML=Object.keys(T).map(t=>{const m=mastery(t);
+    return`<button class="mrow" data-t="${t}"><span>${esc(T[t])}</span><em>${m.seen?Math.round(m.p*100)+"% · ":""}${m.seen}/${m.total} seen</em><div class="meter"><div style="width:${m.seen?Math.round(m.p*100*m.seen/m.total):0}%"></div></div></button>`}).join("");
+  const all=Object.values(st.s);let r=0,w=0;for(const x of all){r+=x[0];w+=x[1]}
+  $("sN").textContent=st.n;$("sA").textContent=r+w?Math.round(r/(r+w)*100)+"%":"–";
+  const d=due().length;$("sM").textContent=d;$("bMiss").textContent=d?`Review due today (${d})`:"Review due today";
+  const L=st.log.slice(-60),base=st.n-L.length;
+  let h=L.map(([id,ok],i)=>`<div class="rec ${ok?"ok":"bad"}" title="Step ${base+i+1}: ${ok?"correct":"missed"}"><span>${base+i+1}</span><i>${ok?"✓":"✗"}</i></div>`).join("");
+  if(!L.length)h=[1,2,3,4,5,6].map(i=>`<div class="rec empty"><span>${i}</span><i></i></div>`).join("");
+  $("strip").innerHTML=h+`<div class="commit"><span>steps taken</span><b>${st.n}</b></div>`;
+  $("strip").scrollLeft=$("strip").scrollWidth;
+  $("logNote").textContent=st.n?`${L.filter(x=>x[1]).length} of the last ${L.length} correct`:"An empty scratchpad. Answer a question to take step 1";
+}
+const unfocus=()=>{if(S&&!S.over){S.unf=true;focus(false);renderQ()}};
+$("sheets").innerHTML=BANK.topics.map(t=>`<div class="sheet"><h3>${esc(t.name)}</h3><ul>${t.sheet.map(f=>`<li>${f}</li>`).join("")}</ul><div class="read">Taught in:${t.read.map(x=>`<a href="${esc(href(x.r))}" target="_blank" rel="noopener">${esc(x.c)}</a>`).join("")}</div><button class="btn drill" data-t="${t.id}">Drill this topic</button></div>`).join("");
+$("sheets").addEventListener("click",e=>{const b=e.target.closest(".drill");if(b)start(b.dataset.t)});
+$("card").addEventListener("click",e=>{
+  const o=e.target.closest(".opt");if(o)return answer(+o.dataset.k);
+  if(e.target.closest("#bNext"))return next();
+  if(e.target.closest("#bGuess"))return guess();
+  if(e.target.closest("#bUnf"))return unfocus();
+  if(e.target.closest("#bFin"))return finish();
+  if(e.target.closest("#bAgain"))return start();
+  if(e.target.closest("#bWeak"))return start(S&&S.end);
+});
+$("mastery").addEventListener("click",e=>{const b=e.target.closest(".mrow");if(b)start(b.dataset.t)});
+$("bSprint").addEventListener("click",()=>start());
+$("bMiss").addEventListener("click",()=>start(null,true));
+$("bExam").addEventListener("click",startExam);
+let armed=false;
+$("bReset").addEventListener("click",()=>{
+  if(!armed){armed=true;$("bReset").textContent="Click again to erase all progress";setTimeout(()=>{armed=false;$("bReset").textContent="Reset all progress"},4000);return}
+  armed=false;st={s:{},n:0,log:[],b:{}};save();$("bReset").textContent="Reset all progress";renderSide();start();
+});
+document.addEventListener("keydown",e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key==="Escape")return unfocus();
+  const n="1234".indexOf(e.key);if(n>=0&&S&&!S.over&&S.ch===null&&S.i<S.qs.length){e.preventDefault();return answer(n)}
+  if(e.key==="Enter"&&S&&!S.over&&S.ch!==null&&document.activeElement.id!=="bNext"){e.preventDefault();next()}
+});
+const boot=d=>{load();if(!st.n&&d&&d.st&&d.st.s){st=d.st;migrate()}renderSide();start()};
+if(window.claude?.hot?.snapshot)window.claude.hot.snapshot(()=>({st}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

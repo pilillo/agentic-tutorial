@@ -1,0 +1,168 @@
+{
+  "id": "mem",
+  "name": "Memory and retrieval",
+  "sheet": [
+    "<b>Short-term</b> = the conversation. A history processor trims it: sliding window (cheap, forgets) or rolling summary (one extra call).",
+    "Cut only where a turn starts, or a tool call is separated from its result. Use <code>instructions=</code> so trimming can't drop them.",
+    "<b>Long-term</b> = what survives the conversation: write facts after a session, dedupe, read at the start, let users delete.",
+    "Memory poisoning: extract only what the <b>user</b> said, typed and third-person; never store sensitive data; never let memory grant permissions.",
+    "RAG: index → retrieve → answer with ids → <b>verify citations in code</b>. First ask: did retrieval find the right section?",
+    "Beyond basics: chunking, <b>hybrid search</b> (BM25 + vectors, RRF), reranking, metadata filters, recall@k."
+  ],
+  "questions": [
+    [
+      "What does a PydanticAI history processor do?",
+      [
+        "Rewrites the history before each request",
+        "Stores the full history in a database after each run",
+        "Encrypts the oldest messages",
+        "Streams the history to the user"
+      ],
+      "Two classic strategies: a sliding window and a rolling summary.",
+      "pydantic-ai/docs/13-short-term-memory.md#the-idea"
+    ],
+    [
+      "Why must a history trimmer cut only where a turn starts?",
+      [
+        "Or a tool call loses its result",
+        "Turns are the unit of billing",
+        "Models can't read partial turns",
+        "Summaries need complete turns"
+      ],
+      "Providers reject a tool call separated from its result. A turn starts at a request containing a user prompt.",
+      "pydantic-ai/docs/13-short-term-memory.md#the-code"
+    ],
+    [
+      "Why use instructions= rather than system_prompt= with a history processor?",
+      [
+        "Trimming can't remove instructions",
+        "system_prompt= is deprecated",
+        "Instructions cost fewer tokens",
+        "system_prompt= can't use per-run variables or deps"
+      ],
+      "Instructions are sent fresh with every request. Also: the processed history is what all_messages() returns; save the raw messages separately if needed.",
+      "pydantic-ai/docs/13-short-term-memory.md#the-code"
+    ],
+    [
+      "After six turns, the sliding window forgot the user's name and budget. What did the rolling summary do?",
+      [
+        "Kept both, with fewer tokens",
+        "Forgot both as well",
+        "Used more tokens than the full log",
+        "Kept only the name"
+      ],
+      "About 20% fewer tokens than the full history. The summary call itself isn't counted: summarise rarely, when the history gets long.",
+      "pydantic-ai/docs/13-short-term-memory.md#run-it"
+    ],
+    [
+      "Why does lesson 14 inject all stored facts while the profile is small, instead of always searching?",
+      [
+        "The question may share no words with the fact",
+        "Vector search is too slow",
+        "Embeddings don't work offline with a local model",
+        "Facts can't be embedded"
+      ],
+      "'What should I read next?' shares no words with 'only buys paperbacks', so search would find nothing. Retrieve the most relevant facts once the profile grows.",
+      "pydantic-ai/docs/14-long-term-memory.md#the-code"
+    ],
+    [
+      "Which defence against memory poisoning does lesson 14 use?",
+      [
+        "Extract only what the customer said",
+        "Store the conversation verbatim",
+        "Let the model choose what to keep",
+        "Keep facts in the system prompt only"
+      ],
+      "Never the assistant's own replies. A test pins it: the extractor must never see assistant text.",
+      "pydantic-ai/docs/14-long-term-memory.md#memory-poisoning-a-real-bug-found-while-writing-this-lesson"
+    ],
+    [
+      "What should production memory never do, per lesson 14?",
+      [
+        "Grant permissions",
+        "Be deleted by the user",
+        "Store preferences",
+        "Live in a vector store"
+      ],
+      "Roles come from your auth system. And users should be able to see and delete their memories.",
+      "pydantic-ai/docs/14-long-term-memory.md#memory-poisoning-a-real-bug-found-while-writing-this-lesson"
+    ],
+    [
+      "In lesson 15's RAG, what happens when the model cites a section id that wasn't retrieved?",
+      [
+        "Code rejects it and asks again",
+        "It's shown with a warning",
+        "Retrieval runs again",
+        "Nothing: citations aren't checked"
+      ],
+      "The citation check triggers a retry. The app also never shows an answer the model marks as not found in the policies.",
+      "pydantic-ai/docs/15-rag.md#the-code"
+    ],
+    [
+      "A RAG answer is wrong. What should you ask first?",
+      [
+        "Did retrieval find the right section?",
+        "Is the model large enough for this question?",
+        "Is the temperature too high?",
+        "Is the prompt too long?"
+      ],
+      "If the right section was retrieved and the answer still failed, it's a generation failure: better search won't help.",
+      "pydantic-ai/docs/15-rag.md#what-can-go-wrong-and-how-to-tell-where"
+    ],
+    [
+      "Why add keyword search (BM25) next to embeddings?",
+      [
+        "Embeddings miss exact tokens like ids",
+        "BM25 understands meaning better",
+        "Embeddings fail on long documents with many sections",
+        "Reranking requires BM25"
+      ],
+      "Incident ids, error codes, version numbers. Run both and merge the rankings, for example with reciprocal rank fusion.",
+      "pydantic-ai/docs/15-rag.md#where-this-lesson-stops"
+    ],
+    [
+      "What does a reranker do in a retrieval pipeline?",
+      [
+        "Reorders candidates by scoring pairs",
+        "Re-embeds every document nightly with a newer model",
+        "Splits documents into chunks",
+        "Filters results by metadata"
+      ],
+      "It scores each question–passage pair together to keep the best few of a larger set. Slower per pair, much better at the final order.",
+      "pydantic-ai/docs/15-rag.md#where-this-lesson-stops"
+    ],
+    [
+      "How do you evaluate retrieval separately from answer quality?",
+      [
+        "Recall at k on labelled sections",
+        "Count tokens per answer",
+        "Ask the model to rate its sources",
+        "Measure latency per search"
+      ],
+      "Label which section answers each question. The manual 'did retrieval find it?' becomes a number you can track.",
+      "pydantic-ai/docs/15-rag.md#where-this-lesson-stops"
+    ],
+    [
+      "In Flink Agents lesson 8, r6 is a capture failure, but the nearest runbook was about gateway timeouts. What's the lesson?",
+      [
+        "Nearest isn't necessarily relevant",
+        "Chroma returned a wrong result for that query",
+        "Retrain the embedding model",
+        "Retrieve more documents"
+      ],
+      "Use a similarity threshold, or check that the runbook names the symptom. Second-ranked documents also leaked into r1's advice.",
+      "flink-agents/docs/08-retrieval.md#what-can-go-wrong"
+    ],
+    [
+      "Where is Flink Agents' vector store filled in lesson 8, and why does it persist to a directory?",
+      [
+        "By the driver; the agent runs in the JVM",
+        "By the agent on its first run, to save start-up time",
+        "By the JobManager; for checkpoints",
+        "By Mem0; for long-term memory"
+      ],
+      "The store is filled before the job starts, from the driver; the agent's Python runs inside the Flink JVM, not the driver's process.",
+      "flink-agents/docs/08-retrieval.md#the-idea"
+    ]
+  ]
+}
