@@ -36,15 +36,24 @@ sample: rerun a lesson and the model's text changes, and sometimes its decisions
   and measures it: a dataset, error
   analysis, a failure taxonomy, PASS/FAIL criteria, an LLM judge checked against human labels,
   and pass rates. It ends with related work on evaluation tools and research.
-- **The appendices** have the PydanticAI cheat sheet and the full source of every lesson.
+- **The appendices** have the PydanticAI cheat sheet and the full source of the Part I harness.
+  The lessons' code is in the repository; the chapters quote the parts they discuss, and tests
+  keep those quotes identical to the files.
 
 To get started quickly, read the harness chapter, then Part II, then the first five lessons of
 whichever framework fits your problem. Part VI helps you decide which one that is.
 
 ## Running the code
 
-The code is in one repository with an independent project per framework (`pydantic-ai/`,
-`langgraph/`, `flink-agents/`). Each project has its own dependencies and tests. Paths in this
+The code is at <https://github.com/pilillo/agentic-tutorial>:
+
+```bash
+git clone https://github.com/pilillo/agentic-tutorial.git
+cd agentic-tutorial
+```
+
+It is one repository with an independent project per framework (`pydantic-ai/`,
+`langgraph/`, `flink-agents/`), plus the harness in `foundations/`. Each project has its own dependencies and tests. Paths in this
 book, such as `langgraph/lessons/l07_human_in_the_loop.py`, are relative to the repository root.
 You need:
 

@@ -96,7 +96,7 @@ docs/evaluation/03-related-work.md
 ## PydanticAI cheat sheet
 pydantic-ai/docs/cheatsheet.md
 
-## The agent harness: source
+## The agent harness from Part I: source
 source: foundations/harness.py
 source: foundations/test_harness.py
 source: foundations/escalation.py
@@ -104,72 +104,3 @@ source: foundations/multi_agent.py
 source: foundations/sandbox.py
 source: foundations/test_escalation.py
 source: foundations/test_multi_agent.py
-
-## PydanticAI: lesson source
-source: pydantic-ai/lessons/common.py
-source: pydantic-ai/lessons/l01_hello_agent.py
-source: pydantic-ai/lessons/l02_structured_output.py
-source: pydantic-ai/lessons/l03_tools.py
-source: pydantic-ai/lessons/l04_dependencies.py
-source: pydantic-ai/lessons/l05_retries_and_validation.py
-source: pydantic-ai/lessons/l06_chat_and_streaming.py
-source: pydantic-ai/lessons/l07_multi_agent.py
-source: pydantic-ai/tests/conftest.py
-source: pydantic-ai/tests/test_agents.py
-source: pydantic-ai/tests/test_advanced.py
-source: pydantic-ai/lessons/l09_extraction.py
-source: pydantic-ai/lessons/l10_routing.py
-source: pydantic-ai/lessons/l11_guardrails.py
-source: pydantic-ai/lessons/l12_tool_permissions.py
-source: pydantic-ai/lessons/l13_short_term_memory.py
-source: pydantic-ai/lessons/l14_long_term_memory.py
-source: pydantic-ai/lessons/vectors.py
-source: pydantic-ai/lessons/l15_rag.py
-source: pydantic-ai/lessons/l16_evals.py
-source: pydantic-ai/lessons/l17_oncall.py
-source: pydantic-ai/tests/test_oncall.py
-source: pydantic-ai/lessons/l18_traces.py
-source: pydantic-ai/lessons/l19_error_analysis.py
-source: pydantic-ai/tests/test_evaluation.py
-source: pydantic-ai/lessons/production.py
-
-## LangGraph: lesson source
-source: langgraph/lessons/common.py
-source: langgraph/lessons/ops.py
-source: langgraph/lessons/l01_graph_basics.py
-source: langgraph/lessons/l02_state_and_reducers.py
-source: langgraph/lessons/l03_llm_structured.py
-source: langgraph/lessons/l04_tools.py
-source: langgraph/lessons/l05_routing.py
-source: langgraph/lessons/l06_checkpointers.py
-source: langgraph/lessons/l07_human_in_the_loop.py
-source: langgraph/lessons/l08_time_travel.py
-source: langgraph/lessons/l09_durable_side_effects.py
-source: langgraph/lessons/l10_long_term_memory.py
-source: langgraph/lessons/l11_fan_out.py
-source: langgraph/lessons/l12_subgraphs_and_supervisor.py
-source: langgraph/lessons/l13_streaming.py
-source: langgraph/tests/conftest.py
-source: langgraph/tests/test_lessons.py
-source: langgraph/incident_response/graph.py
-source: langgraph/incident_response/__main__.py
-source: langgraph/tests/test_incident_response.py
-
-## Flink Agents: lesson source
-source: flink-agents/python/src/flink_lessons/common.py
-source: flink-agents/python/src/flink_lessons/l01_workflow_agent.py
-source: flink-agents/python/src/flink_lessons/l02_chat_models_and_prompts.py
-source: flink-agents/python/src/flink_lessons/l03_structured_output.py
-source: flink-agents/python/src/flink_lessons/l04_tools.py
-source: flink-agents/python/src/flink_lessons/l05_react_agent.py
-source: flink-agents/python/src/flink_lessons/l06_events_and_branching.py
-source: flink-agents/python/src/flink_lessons/l07_memory.py
-source: flink-agents/python/src/flink_lessons/l08_retrieval.py
-source: flink-agents/python/src/flink_lessons/l09_durable_execution.py
-source: flink-agents/python/src/flink_lessons/l10_datastream.py
-source: flink-agents/python/src/flink_lessons/ops_mcp_server.py
-source: flink-agents/python/src/flink_lessons/l11_mcp.py
-source: flink-agents/python/src/flink_lessons/l12_observability.py
-source: flink-agents/python/src/flink_lessons/testing.py
-source: flink-agents/python/src/flink_lessons/l13_testing.py
-source: flink-agents/python/tests/test_lessons.py

@@ -106,7 +106,7 @@ Measurements are in [lesson 3](03-tools.md#what-can-go-wrong). Two tips:
 ## 6. Run this tutorial's lessons
 
 ```bash
-git clone <this repo> && cd agentic-tutorial/pydantic-ai
+git clone https://github.com/pilillo/agentic-tutorial.git && cd agentic-tutorial/pydantic-ai
 uv sync
 MODEL=test uv run python -m lessons.l01_hello_agent            # offline, no setup
 MODEL=ollama:qwen3:1.7b uv run python -m lessons.l03_tools     # local model
