@@ -6,7 +6,7 @@ connected by code. Each agent has its own instructions, its own tools, possibly 
 and above all its own scratchpad. What makes it a "system" is how the runs are connected: who
 starts which agent, with what input, and what comes back.
 
-This chapter covers the common ways to connect them. Four of them are built on the harness of
+This chapter covers the common ways to connect them. Five of them are built on the harness of
 the previous chapters, in [`foundations/multi_agent.py`](../foundations/multi_agent.py), and run
 against the same checkout incident with the same small model.
 
@@ -60,13 +60,15 @@ draws the same line, and names most of the patterns below.
 | **Hierarchy** | coordinators of coordinators | models, at each level | large tasks with groups of related subtasks |
 | **Parallel** (sectioning, voting) | several agents at once, then a merge | code | independent subtasks; or the same task several times, to vote |
 | **Evaluator–optimizer** (generator–critic) | one agent proposes, another accepts or sends it back with a reason | code, with the critic's verdict | there is a clear standard to check against |
+| **Plan, then execute** | a planner writes the whole plan; code checks it and runs the steps | the planner, once; then code | the steps depend on the request, but can be decided before any of them runs |
 | **Network** (peer handoffs, swarm) | any agent can hand the task to any other | the agents | open-ended conversations across many specialties; the hardest to bound |
 | **Shared state** (blackboard) | agents read and write one shared store, and react to its changes | the store's contents | many contributors to one evolving result |
 | **Event-driven** | agents connected by messages on topics, each reacting to events | the events | streams of work, across processes and teams |
 
 The first and the last two need no new idea: a pipeline is code calling `run_agent` several
-times, and shared state or events are a store or a queue between agents. The four in the middle
-are where the loops connect in interesting ways. Here they are on the harness.
+times, and shared state or events are a store or a queue between agents. The five in the middle
+(without hierarchy, which is agent-as-a-tool twice) are where the loops connect in interesting
+ways. Here they are on the harness.
 
 ```mermaid
 flowchart TB
@@ -89,7 +91,11 @@ flowchart TB
         S4[decider] -->|proposal| V4[reviewer]
         V4 -.->|revise, with a reason| S4
     end
-    T ~~~ H ~~~ P ~~~ E
+    subgraph L[plan, then execute]
+        direction LR
+        P5[planner] -->|steps, checked in code| X5[metrics, then deploys] --> S5[decider]
+    end
+    T ~~~ H ~~~ P ~~~ E ~~~ L
 ```
 
 ## Building them on the harness
@@ -184,6 +190,37 @@ def evaluator_optimizer(system: System, rounds: int = 2) -> dict:
     return {**decision, "unreviewed": True}  # out of rounds: say so, don't pretend it passed
 ```
 
+**Plan, then execute.** A planner writes the whole plan before anything runs; `check_plan` rejects
+unknown steps and long plans in code; then code runs the steps and a decider merges the findings.
+The plan can be shown to a person, and approved, before a single tool runs. The price is that it
+can't change halfway, when a step finds something unexpected:
+
+<!-- excerpt: ../foundations/multi_agent.py#check_plan,plan_then_execute -->
+```python
+def check_plan(content: str) -> dict:
+    """A plan is checked before anything runs: known steps only, and a bounded number of them."""
+    try:
+        plan = json.loads(content.strip().strip("`").removeprefix("json").strip())
+    except json.JSONDecodeError:
+        raise ValueError("the reply is not a JSON object") from None
+    if not isinstance(plan, dict) or not isinstance(plan.get("steps"), list) or not plan["steps"]:
+        raise ValueError('reply with only a JSON object: {"steps": [...]}')
+    unknown = [step for step in plan["steps"] if step not in SPECIALISTS]
+    if unknown:
+        raise ValueError(f"unknown steps {unknown}: use only {sorted(SPECIALISTS)}")
+    if len(plan["steps"]) > 4:
+        raise ValueError("at most 4 steps")
+    return plan
+
+
+def plan_then_execute(system: System) -> dict:
+    """A planner writes the whole plan first; code checks it and runs it, then a decider merges.
+    The plan can be read, and approved, before anything runs; it can't change along the way."""
+    plan = run(PLANNER, QUESTION, system)["steps"]
+    findings = [run(SPECIALISTS[step], QUESTION, system, depth=1)["finding"] for step in plan]
+    return run(SYNTHESIZER, findings_text(findings), system)
+```
+
 ## Run it
 
 ```bash
@@ -275,8 +312,47 @@ rejected it with a made-up cause, and the decider complied. A critic is only as 
 judgment: a reviewer must be checked against people before its verdicts are trusted, which is
 what [the evaluation chapters](evaluation/02-error-analysis.md) do with an LLM judge.
 
-Four patterns, four failures, and none of them was the loop's fault. The patterns decide where
+**Plan, then execute: the right plan, the same distortion.** The planner asked for both
+specialists, in all three runs, which is what the coordinator in "agent as a tool" failed to do:
+
+```text
+planner     answers {"steps": ["deploys", "metrics"]}
+    deploys     calls recent_deploys({"service":"checkout"})
+    deploys     answers {"finding": "Checkout has been failing since about 14:00, and the payment client timeout has been lowered from 30 seconds to 3 seconds to address the issue."}
+    metrics     calls error_rate({"service":"checkout"})
+    metrics     answers {"finding": "Checkout has a 12.0% error rate, indicating some issues with the service."}
+decider     answers {"cause": "The payment client timeout was lowered to 3 seconds to address checkout failures, leading to increased error rates.", "action": "escalate"}
+--> 7 model calls
+```
+
+Then the deploys specialist turned the deploy into a fix again, as in the parallel run, and the
+decider escalated. A better plan decides what gets asked; it can't fix what a step reports.
+
+Five patterns, five failures, and none of them was the loop's fault. The patterns decide where
 information flows, and so where it can be dropped, distorted or overruled.
+
+## Long tasks: a plan in the scratchpad
+
+The patterns above finish in a few steps. Agents that work for hundreds of steps, such as coding
+agents that change a repository, keep a **plan** as part of their own scratchpad
+([the agent loop](agent-harness.md#the-scratchpad-and-keeping-it-within-the-context)):
+
+- **The plan is structured, and updated as work proceeds.** A todo list with a status per item
+  (pending, in progress, done), rewritten by the model through a tool, rather than prose it has to
+  remember. Code can then show it, check it, and tell when the task is finished.
+- **The plan sits where the model reads best.** In a long context, the middle is read worst
+  (*lost in the middle*). Harnesses re-send the current plan near the end of the context, or after
+  each compaction, so it survives when old steps are summarised away.
+- **The plan outlives the context.** Written to a file, it is what a fresh context starts from when
+  the old one is full, or when work resumes the next day.
+- **Each item has a budget.** A step or token budget per item, not only per run, stops one stuck
+  item from spending the whole budget.
+- **Replanning is a step.** When a step finds something unexpected, the agent updates the plan
+  explicitly, which is the flexibility "plan, then execute" gave up, and the place to ask a person
+  when the change is large.
+
+The plan doesn't make the model's judgment better, as the run above showed. It makes the work
+visible, checkable and resumable, which is what a long task needs most.
 
 ## What passes between agents
 
@@ -311,6 +387,7 @@ Each framework offers some of these patterns directly. The lessons:
 | Agent as a tool, supervisor | an agent inside a tool, one usage limit for both ([7](../pydantic-ai/docs/07-multi-agent.md)) | subgraphs and a supervisor ([12](../langgraph/docs/12-subgraphs-and-supervisor.md)) | not covered |
 | Parallel | `asyncio.gather` over agents (not a lesson) | `Send` fan-out and a reducer ([11](../langgraph/docs/11-fan-out.md)) | one agent per key, many keys at once ([10](../flink-agents/docs/10-datastream-and-windows.md)) |
 | Evaluator–optimizer | an output validator that sends the answer back ([5](../pydantic-ai/docs/05-retries-and-validation.md)); an LLM judge offline ([16](../pydantic-ai/docs/16-evals.md)) | a loop edge back to the generating node | not covered |
+| Plan, then execute | a structured-output agent writes the plan, your code runs it (not a lesson) | a planner node, then `Send` per step ([11](../langgraph/docs/11-fan-out.md)) | not covered |
 | Event-driven, across systems | | | agents on Kafka topics; [the pipeline](pipeline.md) connects all three |
 
 [What each framework provides](frameworks.md) compares the rest.

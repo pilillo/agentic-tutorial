@@ -1,4 +1,4 @@
-"""Several agents, one loop: four multi-agent patterns built on the harness.
+"""Several agents, one loop: five multi-agent patterns built on the harness.
 
     python3 foundations/multi_agent.py                  # local Ollama, qwen3:1.7b, every pattern
     MODEL=scripted python3 foundations/multi_agent.py   # offline, canned replies
@@ -64,6 +64,30 @@ REVIEWER = Agent("reviewer", "You review a proposed incident decision against th
                  "finding supports the cause and the action fixes that cause.\nReply with only a JSON object: "
                  '{"verdict": "accept" | "revise", "feedback": "<one sentence>"}',
                  check=lambda c: json_object(c, "verdict", {"accept", "revise"}))
+
+
+SPECIALISTS = {"metrics": METRICS, "deploys": DEPLOYS}
+
+
+def check_plan(content: str) -> dict:
+    """A plan is checked before anything runs: known steps only, and a bounded number of them."""
+    try:
+        plan = json.loads(content.strip().strip("`").removeprefix("json").strip())
+    except json.JSONDecodeError:
+        raise ValueError("the reply is not a JSON object") from None
+    if not isinstance(plan, dict) or not isinstance(plan.get("steps"), list) or not plan["steps"]:
+        raise ValueError('reply with only a JSON object: {"steps": [...]}')
+    unknown = [step for step in plan["steps"] if step not in SPECIALISTS]
+    if unknown:
+        raise ValueError(f"unknown steps {unknown}: use only {sorted(SPECIALISTS)}")
+    if len(plan["steps"]) > 4:
+        raise ValueError("at most 4 steps")
+    return plan
+
+
+PLANNER = Agent("planner", "You plan an incident investigation. The specialists are \"metrics\" (error rates "
+                "and load) and \"deploys\" (recent changes). List the specialists to ask, in order.\n"
+                'Reply with only a JSON object: {"steps": ["metrics" | "deploys", ...]}', check=check_plan)
 
 
 def ask_schema(name: str, description: str) -> dict:
@@ -161,8 +185,16 @@ def evaluator_optimizer(system: System, rounds: int = 2) -> dict:
     return {**decision, "unreviewed": True}  # out of rounds: say so, don't pretend it passed
 
 
+def plan_then_execute(system: System) -> dict:
+    """A planner writes the whole plan first; code checks it and runs it, then a decider merges.
+    The plan can be read, and approved, before anything runs; it can't change along the way."""
+    plan = run(PLANNER, QUESTION, system)["steps"]
+    findings = [run(SPECIALISTS[step], QUESTION, system, depth=1)["finding"] for step in plan]
+    return run(SYNTHESIZER, findings_text(findings), system)
+
+
 PATTERNS = {"agent as a tool": agent_as_tool, "handoff": handoff, "parallel": parallel,
-            "evaluator-optimizer": evaluator_optimizer}
+            "evaluator-optimizer": evaluator_optimizer, "plan, then execute": plan_then_execute}
 
 # ---- offline replies, one list per agent per pattern ------------------------------------------
 
@@ -199,6 +231,11 @@ SCRIPTS = {
         "reviewer": [says('{"verdict": "revise", "feedback": "the failures started with the 14:02 deploy; '
                           'scaling up does not undo a 3s timeout"}'),
                      says('{"verdict": "accept", "feedback": "the deploy finding supports the cause"}')]},
+    "plan, then execute": {
+        "planner": [says('{"steps": ["metrics", "deploys"]}')],
+        "metrics": [harness.call("error_rate", {"service": "checkout"}), RATE],
+        "deploys": [harness.call("recent_deploys", {"service": "checkout"}), DEPLOY],
+        "decider": [ROLLBACK]}
 }
 
 

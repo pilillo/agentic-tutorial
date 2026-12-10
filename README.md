@@ -100,7 +100,7 @@ flink-agents/    project 3: python/ (uv, Python < 3.13, needs a JDK), java/ (Mav
 pipeline/        samples/ (the files the stages exchange, from real runs), run_local.sh
 foundations/     harness.py: an agent loop without a framework (standard library only); escalation.py:
                  a person approves actions; sandbox.py: model-written code in a locked-down container;
-                 multi_agent.py: agent as a tool, handoff, parallel, evaluator-optimizer
+                 multi_agent.py: agent as a tool, handoff, parallel, evaluator-optimizer, plan then execute
 docs/            agent-harness.md, agent-or-not.md, agent-control.md, multi-agent.md, deployment-patterns.md,
                  getting-started.md,
                  frameworks.md, managed-platforms.md, architecture.md, glossary.md,

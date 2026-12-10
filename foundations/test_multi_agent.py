@@ -63,3 +63,20 @@ def test_one_budget_covers_every_agent():
     _, model_for = recording(SCRIPTS["agent as a tool"])
     with pytest.raises(StepLimit, match="budget of 5"):
         agent_as_tool(System(model_for, max_calls=5))
+
+
+def test_a_plan_is_checked_before_anything_runs():
+    from multi_agent import check_plan
+    assert check_plan('{"steps": ["deploys", "metrics"]}')["steps"] == ["deploys", "metrics"]
+    for bad, reason in [('{"steps": ["rollback"]}', "unknown steps"), ('{"steps": []}', "steps"),
+                        ("ask metrics, then deploys", "not a JSON object")]:
+        with pytest.raises(ValueError, match=reason):
+            check_plan(bad)
+    with pytest.raises(ValueError, match="at most 4"):
+        check_plan('{"steps": ["metrics", "metrics", "metrics", "metrics", "deploys"]}')
+
+
+def test_plan_then_execute_runs_exactly_the_plan():
+    seen, model_for = recording(SCRIPTS["plan, then execute"])
+    PATTERNS["plan, then execute"](System(model_for))
+    assert list(seen) == ["planner", "metrics", "deploys", "decider"]
