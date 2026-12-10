@@ -16,10 +16,16 @@ to try. The outputs are from real runs on a laptop with a small local model (`qw
 Ollama), including the failures. A small model makes the weak points easy to see. Each output is one
 sample: rerun a lesson and the model's text changes, and sometimes its decisions do too.
 
+The book teaches agents, and much of its own evidence argues for using as little agent as a task
+allows. Over and over, the parts that held were decided in code, and the parts that went wrong
+were left to the model. So the book also asks when not to build an agent: a rule, a single model
+call or a fixed workflow is often the better answer, and the chapter after the agent loop is about
+telling them apart.
+
 ## How the book is organized
 
-- **Part I, How agents work** builds an agent loop from scratch without a framework, adds
-  approval, a sandbox and several agents to it, then looks at where agents sit in a system and
+- **Part I, How agents work** builds an agent loop from scratch without a framework, asks when
+  an agent is the right tool at all, adds approval, a sandbox and several agents to it, then looks at where agents sit in a system and
   where their state lives. The rest of the book refers back to it.
 - **Part II, Getting started** sets up the three projects and runs a first agent in a few
   minutes.

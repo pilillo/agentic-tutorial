@@ -679,5 +679,6 @@ how often the answer is right ([Evaluating agents](evaluation/02-error-analysis.
 - Set `max_steps=2` and run against the real model. Read the `StepLimit` error, and decide what
   a caller should do with it.
 
-The next chapter adds tools that act on a system, and code the model writes:
+The next chapter asks whether a task needs an agent at all: [Do you need an agent?](agent-or-not.md).
+The one after adds tools that act on a system, and code the model writes:
 [Controlling what an agent may do](agent-control.md).

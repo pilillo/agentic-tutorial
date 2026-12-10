@@ -29,7 +29,8 @@ output of a full run. Each project also runs on its own, on the
 ## Where to start
 
 - **How an agent works:** [the agent loop](docs/agent-harness.md), one step at a time with a
-  real model, in plain Python with no framework; then [controlling what an agent may
+  real model, in plain Python with no framework; [do you need an agent?](docs/agent-or-not.md);
+  then [controlling what an agent may
   do](docs/agent-control.md): approval and sandboxes; [several agents](docs/multi-agent.md): the
   multi-agent patterns on the same loop. Every framework here is that loop plus the missing
   pieces.
@@ -100,7 +101,7 @@ pipeline/        samples/ (the files the stages exchange, from real runs), run_l
 foundations/     harness.py: an agent loop without a framework (standard library only); escalation.py:
                  a person approves actions; sandbox.py: model-written code in a locked-down container;
                  multi_agent.py: agent as a tool, handoff, parallel, evaluator-optimizer
-docs/            agent-harness.md, agent-control.md, multi-agent.md, deployment-patterns.md,
+docs/            agent-harness.md, agent-or-not.md, agent-control.md, multi-agent.md, deployment-patterns.md,
                  frameworks.md, architecture.md,
                  pipeline.md, production-concerns.md,
                  production/ (8 pages), evaluation/ (observability, error analysis, related work)

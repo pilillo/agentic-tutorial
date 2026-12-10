@@ -1,8 +1,9 @@
 Every agent framework is built on the same small loop: send the conversation to a model, run the
 tools it asks for, check its answer, repeat. The first chapter takes that loop apart, one step at
 a time, with a real model: what is sent, what comes back, and what the harness does with it. The
-second adds what an agent that acts needs: a person who approves, and a sandbox for code the
-model writes. The third connects several agents: the multi-agent patterns, built on the same
+second asks whether a task needs an agent at all, or a rule, one model call or a fixed workflow.
+The third adds what an agent that acts needs: a person who approves, and a sandbox for code the
+model writes. The fourth connects several agents: the multi-agent patterns, built on the same
 loop, and what goes wrong between agents.
 
 The next two chapters zoom out from one run to a system:
