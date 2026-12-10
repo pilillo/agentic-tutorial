@@ -30,6 +30,11 @@ Each step up the ladder buys flexibility, and pays for it:
 | **Latency and cost per run** | microseconds, free | one call | a fixed number of calls | one call plus the branch | unknown in advance: bounded only by the budget |
 | **Testability** | unit tests | an eval set for one decision | each step on its own | the routing decision, then each branch | whole runs, statistically |
 | **Reproducibility** | exact | close, not exact | per step | per decision | runs differ in path as well as answer |
+| **Handles inputs nobody anticipated** | not at all: every new case is a code change | within its one decision | only inside its steps | only among its branches | best: it can take a path nobody wrote |
+
+The last row is the reason to climb. Rules and fixed paths handle exactly the cases someone
+thought of; a rule set grows with every new case, and rots as the systems it describes change. An
+agent loop absorbs new cases without new code, and pays for it in every other row.
 
 A useful habit: start one rung lower than you think you need, and move up only when a measured
 failure shows the rung can't do the task.
@@ -69,7 +74,20 @@ the need to check what a model says; it reduces how much of it there is to check
 
 ## The book's evidence
 
-The findings this chapter rests on, where they were measured:
+The findings this chapter rests on, where they were measured. First, what the open loop did that
+a fixed path couldn't:
+
+- **It took a path nobody wrote.** Asked whether a book was in stock and what else there was, the
+  model listed the catalogue, then checked each other book's stock on its own before answering
+  ([PydanticAI 3](../pydantic-ai/docs/03-tools.md)). Nobody had coded that sequence.
+- **It answered questions no workflow anticipated.** In the pipeline's run, the on-call assistant
+  gave correct, cited answers to most of the engineers' questions about incidents, looking up what
+  each question needed ([the pipeline](pipeline.md)).
+- **It got better by measurement, not by giving up on it.** Four rounds of error analysis took the
+  same assistant from about a fifth to about a third of questions fully right, and the overall
+  pass rate from 34% to 54% ([Evaluating agents](evaluation/02-error-analysis.md)).
+
+And where it failed:
 
 - **Rules held where the model didn't**, in the three-framework pipeline: everything a person or a
   system relied on was decided or checked in code ([the pipeline](pipeline.md)).
@@ -80,11 +98,11 @@ The findings this chapter rests on, where they were measured:
   ([what the runs showed](frameworks.md#what-the-runs-showed)).
 - **Every multi-agent pattern failed in its own way** on a small model, from a wrong route to a
   reviewer that overruled the right answer ([several agents](multi-agent.md#what-the-real-model-did)).
-- **The evaluation** found the on-call assistant fully right on about a third of the questions
-  after four rounds of fixes ([Evaluating agents](evaluation/02-error-analysis.md)).
+- **Even after those fixes**, the assistant was fully right on only about a third of the questions.
 
 All of these come from a small local model (`qwen3:1.7b`). A stronger model makes fewer mistakes
-at each rung; it doesn't change which rung a task needs, or the cost of each step up.
+at each rung, and may make a higher rung good enough for a task; it doesn't remove the costs of
+each step up, and only an evaluation on your task says which rung is enough.
 
 ## A checklist
 
