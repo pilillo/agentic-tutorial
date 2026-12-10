@@ -15,6 +15,8 @@ runnable code: the idea, the key code, the output of a real run, what goes wrong
 to try. The outputs are from real runs on a laptop with a small local model (`qwen3:1.7b` on
 Ollama), including the failures. A small model makes the weak points easy to see. Each output is one
 sample: rerun a lesson and the model's text changes, and sometimes its decisions do too.
+Which findings are likely to change with a stronger model, and which don't depend on the model at
+all, is summed up in Part VI.
 
 The book teaches agents, and much of its own evidence argues for using as little agent as a task
 allows. Over and over, the parts that held were decided in code, and the parts that went wrong

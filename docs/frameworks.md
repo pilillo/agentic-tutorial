@@ -79,6 +79,19 @@ come from how each framework frames the call, not from the model:
 | Durability had to be configured to work: LangGraph's default `async` lost the last checkpoints on `kill -9`; Flink's store only helps after a completed checkpoint | [LangGraph 6](../langgraph/docs/06-checkpointers.md), [Flink 9](../flink-agents/docs/09-durable-execution.md) |
 | Rules in code, with the model choosing among few options, gave the most reliable results | [LangGraph 5](../langgraph/docs/05-routing.md), [the log-triage app](../flink-agents/README.md) |
 
+**Which of these depend on the model.** Every run used `qwen3:1.7b`, a small local model; none was
+repeated on a large hosted one. Read the findings in two groups:
+
+- **Likely to shrink with a stronger model:** answering without calling the tools, stopping after
+  one tool, writing a tool call as text, replies that aren't the requested JSON, summaries that
+  change a fact's meaning, and how often an injected instruction is obeyed. Stronger models make
+  these mistakes less often, though not never, and only an evaluation on your task says how often.
+- **Independent of the model:** a schema checks the shape of an answer, not its truth; an
+  instruction in the data is an attack surface for every model; durability works only as
+  configured (LangGraph's default lost checkpoints on `kill -9`, whatever the model); constrained
+  JSON on Ollama blocks tool calls by construction; a paused run waits until something resumes it;
+  and checks in code (known ids, rules before the model) hold whatever the model says.
+
 ## Other frameworks
 
 Not implemented here; a short orientation, from each project's documentation in December 2026.
