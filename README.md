@@ -50,7 +50,9 @@ output of a full run. Each project also runs on its own, on the
 
 ## The book
 
-All of the above also reads as one book, built as Markdown → LaTeX → PDF:
+All of the above also reads as one book, built as Markdown → LaTeX → PDF. CI rebuilds it on
+every push to main and publishes it with the site: **[download the PDF](https://pilillo.github.io/agentic-tutorial/agentic-tutorial.pdf)**.
+To build it yourself:
 
 ```bash
 book/build.sh            # needs only Docker; writes book/out/agentic-tutorial.pdf
@@ -65,7 +67,7 @@ on any machine. The intermediate LaTeX is kept in `book/build/agentic-tutorial.t
 
 ## Practice questions
 
-[`trainer/`](trainer/) is a one-page study tool for the book, in the style of a certification
+[`trainer/`](trainer/) ([try it](https://pilillo.github.io/agentic-tutorial/trainer/)) is a one-page study tool for the book, in the style of a certification
 trainer: 252 multiple-choice questions over 16 topics, in ten-question sprints with an
 explanation that links to the section that teaches each answer, spaced repetition for misses, a
 60-question timed mock exam scored per topic, and a cheat sheet per topic that lists its

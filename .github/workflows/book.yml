@@ -1,38 +1,56 @@
-# Build the book (book/build.sh) on every push that changes a page, a lesson or the build,
-# and keep the PDF as an artifact of the run (Actions tab > the run > Artifacts).
+# Build the book (book/build.sh) and publish the site on every push to main:
+# https://pilillo.github.io/agentic-tutorial/ serves the home page (index.html), the practice
+# questions (trainer/) and the PDF (agentic-tutorial.pdf). The PDF is built here, never committed.
+# Pages must be set to "GitHub Actions" (Settings > Pages > Source).
 name: book
 
 on:
   push:
     branches: [main]
-    paths:
-      - "book/**"
-      - "docs/**"
-      - "*/docs/**"
-      - "*/README.md"
-      - "foundations/**"
-      - "pydantic-ai/lessons/**"
-      - "pydantic-ai/tests/**"
-      - "langgraph/lessons/**"
-      - "langgraph/incident_response/**"
-      - "langgraph/tests/**"
-      - "flink-agents/python/src/flink_lessons/**"
-      - "flink-agents/python/tests/**"
-      - ".github/workflows/book.yml"
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; a newer push replaces a queued one.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 jobs:
-  pdf:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       # Same command as on a laptop: the toolchain is pinned in book/Dockerfile.
       - run: book/build.sh --check
+      - run: python3 trainer/build.py --check
+      - name: Assemble the site
+        run: |
+          mkdir -p _site/trainer
+          cp index.html _site/
+          cp trainer/index.html _site/trainer/
+          cp book/out/agentic-tutorial.pdf _site/
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      # The intermediate LaTeX, for debugging a layout problem (Actions tab > the run > Artifacts).
       - uses: actions/upload-artifact@v4
         with:
-          name: agentic-tutorial-book
-          path: |
-            book/out/agentic-tutorial.pdf
-            book/build/agentic-tutorial.tex
+          name: agentic-tutorial-tex
+          path: book/build/agentic-tutorial.tex
           retention-days: 30
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
