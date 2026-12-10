@@ -9,11 +9,7 @@ docs/deployment-patterns.md
 docs/architecture.md
 
 # Getting started
-book/chapters/part-getting-started.md
-pydantic-ai/README.md
-pydantic-ai/docs/00-quickstart.md
-langgraph/README.md
-flink-agents/README.md
+docs/getting-started.md
 
 # PydanticAI
 pydantic-ai/docs/index.md
@@ -70,6 +66,7 @@ flink-agents/docs/11-mcp.md
 flink-agents/docs/12-observability.md
 flink-agents/docs/13-testing.md
 flink-agents/docs/14-yaml-python-java.md
+flink-agents/README.md
 
 # Comparing the frameworks
 book/chapters/part-comparing.md

@@ -38,6 +38,11 @@ NAVIGATION = re.compile(r"^\*\*(Next|Back to|Previous):\*\*")
 # for a link.
 LINK_OR_CODE = re.compile(r"(?<!!)\[((?:`[^`]*`|[^\[\]`]|\[[^\]]*\])*)\]\(([^)\s]+)\)|`[^`]*`")
 LANGUAGES = {".py": "python", ".java": "java", ".yaml": "yaml", ".yml": "yaml", ".sh": "bash", ".json": "json"}
+# Pages the book leaves out, and the chapter a link to them goes to instead.
+README_IN_BOOK = {"README.md": "book/chapters/introduction.md",
+                  "pydantic-ai/docs/00-quickstart.md": "docs/getting-started.md",
+                  "pydantic-ai/README.md": "pydantic-ai/docs/index.md",
+                  "langgraph/README.md": "langgraph/docs/index.md"}
 REPLACEMENTS = {"📖": "(read)"}
 # Wording written for the web that reads wrong in print. Applied to prose only, never to code.
 IN_PRINT = [
@@ -137,6 +142,9 @@ class Book:
             return f"[{text}](#{path_id(repo_path)})"
         if repo_path in self.sources:
             return f"[{text}](#src-{path_id(repo_path)})"
+        alias = README_IN_BOOK.get(repo_path)  # a page the book leaves out: the chapter that replaces it
+        if alias in self.anchors:
+            return f"[{text}](#{path_id(alias)})"
         if not (ROOT / repo_path).exists():
             self.problems.append(f"{page}: link to {target} -> {repo_path} does not exist")
         if repo_path.endswith(".md") and repo_path != "README.md" and "/data/" not in repo_path:  # data: printed as a path
