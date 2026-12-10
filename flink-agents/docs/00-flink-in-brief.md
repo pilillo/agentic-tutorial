@@ -136,6 +136,7 @@ The log-triage apps' [`flink-python-api.yaml`](../deploy/k8s/manifests/flink-pyt
 | `upgradeMode: savepoint` | an upgrade stops the job with a savepoint and starts the new version from it |
 | `OLLAMA_BASE_URL` in the pod's environment | where model calls go: a service outside Flink |
 | `ACTION_STATE_KAFKA_BOOTSTRAP`, `ACTION_STATE_TOPIC` | the Kafka topic where durable execution records completed calls |
+| `job-identifier`: not set | log-triage doesn't use long-term memory. An app that does must set it ([lesson 7](07-memory.md#long-term-memory)) |
 | `entryClass: ...PythonDriver`, `-pym log_triage.api_app.main` | the JobManager runs the Python program that builds the graph |
 
 The [Kubernetes section of the README](../README.md#run-on-kubernetes-flink-kubernetes-operator-strimzi-kafka-kind)

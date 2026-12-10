@@ -68,6 +68,7 @@ class LongTermMemoryAgent(Agent):
         try:
             facts = ctx.long_term_memory.get_memory_set("facts")  # per job, key and set name
             if step["op"] == "add":
+                # A demo: in production, run memory writes through ctx.durable_execute_async (see lesson 9).
                 ids = facts.add(step["text"])
                 found = [item.value for item in facts.get(ids=ids)] if ids else []
             elif step["op"] == "search":

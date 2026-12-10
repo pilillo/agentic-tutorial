@@ -94,6 +94,7 @@ def remember(event: Event, ctx: RunnerContext) -> None:
     try:
         facts = ctx.long_term_memory.get_memory_set("facts")  # per job, key and set name
         if step["op"] == "add":
+            # A demo: in production, run memory writes through ctx.durable_execute_async (see lesson 9).
             ids = facts.add(step["text"])
             found = [item.value for item in facts.get(ids=ids)] if ids else []
         elif step["op"] == "search":
@@ -175,7 +176,9 @@ What the run shows (a second run gave the same results, with different timings):
 - **It is also per job.** By default the job identifier is Flink's job id, new at every
   submission: job 2 found nothing that job 1 stored, and job 1's entry is still in Chroma, now
   unreachable. With `job-identifier` set (`AgentConfigOptions.JOB_IDENTIFIER`), job 4 found
-  what job 3 stored. A redeploy keeps long-term memory only with a fixed `job-identifier`.
+  what job 3 stored. A new submission starts with empty long-term memory unless `job-identifier` is fixed: set it in
+  any deployment that uses long-term memory. (A savepoint upgrade through the Kubernetes Operator
+  wasn't tested here.)
 - **Every write is a model call.** Each add took seconds (40 s and 12 s here; 6 s and 15 s in
   the second run); a search, which only embeds the query, took 0.1 s or less. What was stored is
   the model's rewording of the input: here the same sentence without its final full stop.
@@ -212,8 +215,8 @@ draws all five on one diagram.
 - **Changing what you store breaks old state.** After an upgrade from a savepoint, the new code
   reads what the old code wrote: version it, as `load_history()` does with `HISTORY_VERSION`
   ([production page 1](../../docs/production/01-change-and-replay.md)).
-- **Long-term memory is lost on redeploy** unless `job-identifier` is fixed, and its old entries
-  stay in the vector store: nothing deletes them.
+- **A new submission starts with empty long-term memory** unless `job-identifier` is fixed, and
+  the old entries stay in the vector store: nothing deletes them.
 - **A long-term write can take seconds**, because it is a model call, and in this lesson it runs
   synchronously inside the action, so the subtask waits for it.
 - **A hot key is one worker's problem.** Everything for one key runs on one instance, one run at a
@@ -221,10 +224,10 @@ draws all five on one diagram.
 
 ## In the other frameworks
 
-- **LangGraph**: per-thread state in the checkpointer ([lesson 6](../../langgraph/docs/06-checkpointers.md)),
-  cross-thread memory in the Store, which is what Flink Agents' long-term memory is not: shared
-  across threads ([lesson 10](../../langgraph/docs/10-long-term-memory.md)), both in a
-  database you run.
+- **LangGraph**: per-thread state in the checkpointer ([lesson 6](../../langgraph/docs/06-checkpointers.md))
+  and memory shared across threads in the Store ([lesson 10](../../langgraph/docs/10-long-term-memory.md)),
+  both in a database you run. Flink Agents has no equivalent of the Store: its long-term memory
+  is per key, so shared knowledge goes through retrieval ([lesson 8](08-retrieval.md)).
 - **PydanticAI** ([lessons 13](../../pydantic-ai/docs/13-short-term-memory.md),
   [14](../../pydantic-ai/docs/14-long-term-memory.md)): the message history and whatever store you bring.
 
