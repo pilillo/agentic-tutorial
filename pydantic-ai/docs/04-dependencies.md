@@ -68,6 +68,11 @@ wrong (it's 1.88), because the model worked it out itself from the tool's text. 
 one line: **anything the model computes can be wrong; anything your code computes isn't.** If
 users should see the discount, return it from the tool.
 
+## In the other frameworks
+
+- **LangGraph** ([lesson 2](../../langgraph/docs/02-state-and-reducers.md)): per-run data lives in the graph's state, which every node reads and updates; reducers decide how two updates to one key combine.
+- **Flink Agents** ([lesson 1](../../flink-agents/docs/01-workflow-agent.md), [lesson 2](../../flink-agents/docs/02-chat-models-and-prompts.md)): per-run data arrives with the event, and runs for one key never overlap. Shared clients are resources declared on the agent.
+
 ## Try it
 
 - Add a `member_since: int` field and make the discount depend on it.

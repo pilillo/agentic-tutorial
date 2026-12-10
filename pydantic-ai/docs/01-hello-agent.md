@@ -50,6 +50,11 @@ A classic science-fiction novel that is recommended for many readers is "The Hit
 Usage: RunUsage(cache_read_tokens=6, input_tokens=35, output_tokens=28, requests=1)
 ```
 
+## In the other frameworks
+
+- **LangGraph** ([lesson 1](../../langgraph/docs/01-graph-basics.md)): the unit is a graph of state, nodes and edges, not an agent. A model call is one node among others ([lesson 3](../../langgraph/docs/03-llm-structured.md)).
+- **Flink Agents** ([lesson 1](../../flink-agents/docs/01-workflow-agent.md), [lesson 2](../../flink-agents/docs/02-chat-models-and-prompts.md)): an agent is actions triggered by events, one run per record. The model, its connection and the prompt are resources the actions use by name.
+
 ## Try it
 
 - Make the instructions stricter ("only recommend books published before 1970") and run it a few times.

@@ -60,6 +60,12 @@ requests across both agents, thanks to `usage=ctx.usage`.
 | Classify, then hand off (routing) | each request goes to exactly one handler | 10 |
 | Your code calls agents in sequence | the steps are fixed (extract, check, reply) | 9, 14 |
 
+## In the other frameworks
+
+- **LangGraph** ([lesson 12](../../langgraph/docs/12-subgraphs-and-supervisor.md)): a compiled graph is a node. A supervisor routes between specialist subgraphs, with the loop capped in code.
+- **Flink Agents** ([lesson 6](../../flink-agents/docs/06-events-and-branching.md)): actions and agents are connected by events and topics; [the pipeline](../../docs/pipeline.md) connects agents across all three frameworks.
+- **All patterns**, built on a plain loop and compared: [several agents](../../docs/multi-agent.md).
+
 ## Try it
 
 - Give `critic` a different model than `front_desk` (e.g. a larger one) and compare the reviews.

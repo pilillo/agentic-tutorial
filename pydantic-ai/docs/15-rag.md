@@ -125,6 +125,11 @@ Two more things to know:
 - **Chunking matters.** One section per heading works for a short policy document. Long documents
   need smaller chunks with some overlap, and the chunk size affects quality more than the model does.
 
+## In the other frameworks
+
+- **LangGraph**: no lesson of its own; retrieval is a node that calls a retriever and writes the passages into the state.
+- **Flink Agents** ([lesson 8](../../flink-agents/docs/08-retrieval.md)): an embedding model, a Chroma vector store and the built-in retrieval action: runbooks for each log line.
+
 ## Try it
 
 - Add `min_score=0.6` to the search and answer "I don't know" without calling the model when

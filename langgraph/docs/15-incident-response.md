@@ -149,3 +149,14 @@ The rerun started nothing, and the injected payments line never reached the mode
 
 [`pipeline/run_local.sh`](../../pipeline/run_local.sh) runs the three stages in order:
 Flink triage, this workflow, then the PydanticAI assistant. See [the pipeline page](../../docs/pipeline.md).
+
+## In the other frameworks
+
+This workflow is the pipeline's second stage, and the other two frameworks run the stages next
+to it rather than the same job:
+- **Flink Agents** ([lesson 14](../../flink-agents/docs/14-yaml-python-java.md)): the first
+  stage, triaging every log line on the stream and opening the incidents this workflow reads.
+- **PydanticAI** ([lesson 17](../../pydantic-ai/docs/17-oncall.md)): the third stage, answering
+  engineers' questions from the resolutions this workflow writes.
+
+[The pipeline page](../../docs/pipeline.md) explains why each stage uses the framework it does.

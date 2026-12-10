@@ -122,6 +122,12 @@ the more capable model, even if it's slower. Rerun the evals after each change t
 - **Track it.** Save each report and compare models side by side
   (`report.print(baseline=previous_report)`).
 
+## In the other frameworks
+
+- **LangGraph** ([lesson 14](../../langgraph/docs/14-testing.md)): the checkpoint history lets you grade the path as well as the answer: which nodes ran, and what the state held.
+- **Flink Agents** ([lesson 13](../../flink-agents/docs/13-testing.md)): a stream agent's mistakes are silent; [evaluating agents nobody talks to](../../docs/production/06-evals.md) uses real events and shadow runs.
+- **The method in depth**, from failures to criteria and an LLM judge: [Evaluating agents](../../docs/evaluation/02-error-analysis.md).
+
 ## Try it
 
 - Run the evals with two different models and compare the guardrail scores.

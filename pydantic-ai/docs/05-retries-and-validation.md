@@ -76,6 +76,11 @@ With `MODEL=test` you'll see the other failure path: the fake model always inven
 and can't read error messages, so it fails every retry and the lesson prints
 `Gave up: Exceeded maximum output retries (3)`.
 
+## In the other frameworks
+
+- **LangGraph** ([lesson 3](../../langgraph/docs/03-llm-structured.md), [lesson 5](../../langgraph/docs/05-routing.md)): a check is code in a node. A retry is an edge back to the model's node, which you draw yourself.
+- **Flink Agents** ([lesson 3](../../flink-agents/docs/03-structured-output.md), [lesson 5](../../flink-agents/docs/05-react-agent.md)): an `OutputSchema` on the chat request, and you parse and check the response event yourself, in an action. `ReActAgent` leaves nowhere to put rules of your own.
+
 ## Try it
 
 - Add a rule: orders over 100 EUR must be split. Where does the check go?

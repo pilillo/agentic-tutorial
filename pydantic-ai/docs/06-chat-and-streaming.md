@@ -45,6 +45,11 @@ bot> Stretch and eat healthy snacks!
 "Something shorter?" only makes sense with the history: the model understood it as "a shorter
 answer".
 
+## In the other frameworks
+
+- **LangGraph** ([lesson 6](../../langgraph/docs/06-checkpointers.md), [lesson 13](../../langgraph/docs/13-streaming.md)): a conversation is a thread, kept by the checkpointer. Streaming shows node updates, custom progress events and the model's tokens.
+- **Flink Agents** ([lesson 10](../../flink-agents/docs/10-datastream-and-windows.md)): there is no chat. Each event is a run; the stream is the data, not the reply.
+
 ## Try it
 
 - Save `history` to a JSON file on exit and load it on start, so the chat survives restarts.

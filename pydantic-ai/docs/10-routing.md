@@ -89,6 +89,11 @@ Practical defences: add a cheap keyword check that forces `Escalate` for words l
 "court" or "complaint"; and with API models, add a `confidence` field and send low-confidence
 cases to a human.
 
+## In the other frameworks
+
+- **LangGraph** ([lesson 5](../../langgraph/docs/05-routing.md)): conditional edges and `Command`. The model classifies, code decides; a rule that runs first stopped the injected log line every time.
+- **Flink Agents** ([lesson 6](../../flink-agents/docs/06-events-and-branching.md)): trigger conditions over event attributes. The graph is which events trigger which actions.
+
 ## Try it
 
 - Add the keyword pre-check for escalations, in code, before the router runs.

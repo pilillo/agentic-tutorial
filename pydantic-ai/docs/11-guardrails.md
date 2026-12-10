@@ -116,6 +116,11 @@ The offline tests check the cases that must *never* regress: injection blocked b
 call, judge failure blocks, leaks caught, output redacted
 ([`tests/test_advanced.py`](../tests/test_advanced.py)).
 
+## In the other frameworks
+
+- **LangGraph** ([lesson 5](../../langgraph/docs/05-routing.md), [lesson 7](../../langgraph/docs/07-human-in-the-loop.md)): a guard is a node before the model, and a rule decides the clear cases so the model never sees them.
+- **Flink Agents** ([lesson 5](../../flink-agents/docs/05-react-agent.md), [lesson 10](../../flink-agents/docs/10-datastream-and-windows.md)): filter before the agent. With nobody reading the output, [untrusted input](../../docs/production/02-untrusted-input.md) covers what a stream agent must check.
+
 ## Try it
 
 - Give the judge its own model (`Agent("anthropic:claude-haiku-5-5", ...)`) and rerun the evals.

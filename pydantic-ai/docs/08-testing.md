@@ -62,4 +62,9 @@ Tests check **your code** with a fake model: deterministic, run on every commit.
 Evals ([lesson 16](16-evals.md)) check **the real model's behaviour**: statistical, run when you
 change models or prompts. You need both.
 
+## In the other frameworks
+
+- **LangGraph** ([lesson 14](../../langgraph/docs/14-testing.md)): test nodes as functions, replace the model, and assert on checkpoints and interrupts.
+- **Flink Agents** ([lesson 13](../../flink-agents/docs/13-testing.md)): unit-test actions with a fake context, and run the whole job offline with a scripted model.
+
 **Next:** [Lesson 9: Extraction](09-extraction.md)

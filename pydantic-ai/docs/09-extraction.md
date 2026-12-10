@@ -134,6 +134,11 @@ How to fix each:
 | Wrong dates | Don't let the model compute dates: extract the raw phrase (`needed_by_text: str`) and convert it in code. |
 | Invented values | Optional fields and source checks, as above. |
 
+## In the other frameworks
+
+- **LangGraph** ([lesson 3](../../langgraph/docs/03-llm-structured.md)): extraction is a structured-output node; checking against the source is the next node.
+- **Flink Agents** ([lesson 3](../../flink-agents/docs/03-structured-output.md), [lesson 10](../../flink-agents/docs/10-datastream-and-windows.md)): structured output per record, on a stream: the same extraction, for every event.
+
 ## Try it
 
 - Replace `needed_by` with `needed_by_text: str | None` and resolve it in Python. That's the robust

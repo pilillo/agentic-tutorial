@@ -120,6 +120,11 @@ Three different failures:
 step. Turn it off for single-step tasks and keep it on when the agent must chain tools. In this
 tutorial, `THINKING=off` turns it off for Ollama models (see
 [`common.py`](../lessons/common.py)).
+## In the other frameworks
+
+- **LangGraph** ([lesson 4](../../langgraph/docs/04-tools.md)): the same loop, built by hand from a model node and a `ToolNode`, or prebuilt with `create_agent`. You can edit the loop, because it is your graph.
+- **Flink Agents** ([lesson 4](../../flink-agents/docs/04-tools.md)): `@tool` resources, run by a built-in action. A wrong argument name made every call fail, and the model only heard "execute failed".
+
 ## Try it
 
 - Add a `search_by_author(author: str)` tool and ask "What do you have by Asimov?".

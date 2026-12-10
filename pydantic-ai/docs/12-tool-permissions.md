@@ -154,6 +154,11 @@ These paths are also covered by offline tests with a scripted model:
 - **Policy in the prompt.** "Never order more than 20" in the instructions is a suggestion; in a
   hook it's a rule.
 
+## In the other frameworks
+
+- **LangGraph** ([lesson 7](../../langgraph/docs/07-human-in-the-loop.md), [lesson 9](../../langgraph/docs/09-durable-side-effects.md)): `interrupt()` pauses the run in a checkpoint for as long as it takes, and `Command(resume=...)` continues it; an approved action still needs an idempotency key.
+- **Flink Agents**: no pause inside a run. A proposal goes out on a topic, and the approval comes back as a new event ([the pipeline](../../docs/pipeline.md)).
+
 ## Try it
 
 - Make `issue_refund` always require approval with `@agent.tool(requires_approval=True)`.

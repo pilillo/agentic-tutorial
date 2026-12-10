@@ -114,6 +114,11 @@ PydanticAI 2.79 can also compact the history automatically with the provider's o
 for models that support it: `capabilities=[CompactionThreshold(fraction=0.8), NativeCompaction()]`.
 The hand-written processors above work with every provider, including local ones.
 
+## In the other frameworks
+
+- **LangGraph** ([lesson 6](../../langgraph/docs/06-checkpointers.md)): the checkpointer keeps a thread's state, messages included, across calls and restarts. Trimming it is still up to you.
+- **Flink Agents** ([lesson 7](../../flink-agents/docs/07-memory.md)): sensory memory lives for one run; short-term memory is Flink keyed state, per key, checkpointed with the job.
+
 ## Try it
 
 - Make a window that keeps the last N turns plus the *first* turn, which often holds the task.

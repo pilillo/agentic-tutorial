@@ -122,6 +122,11 @@ The memory worked: in a brand-new conversation the assistant knew about hard sci
 *recommendation* is wrong (The Book Thief isn't science fiction), which is the small model, not
 the memory. Recommendations from a real catalogue need retrieval or tools.
 
+## In the other frameworks
+
+- **LangGraph** ([lesson 10](../../langgraph/docs/10-long-term-memory.md)): the Store, shared across threads. It helped a diagnosis, and taught the model a false fact.
+- **Flink Agents** ([lesson 7](../../flink-agents/docs/07-memory.md)): `ctx.long_term_memory` spans keys: a Mem0-style store with a vector index, next to short-term memory in keyed state.
+
 ## Try it
 
 - Add a `remember(fact)` tool for tool-capable models, so "please remember I'm vegan" is saved

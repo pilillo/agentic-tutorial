@@ -60,6 +60,11 @@ three". This is the most important lesson about structured output: **a schema gu
 shape, not the truth.** Constraints you can check in code belong in code (lesson 5).
 Facts need a source (lessons 3 and 15).
 
+## In the other frameworks
+
+- **LangGraph** ([lesson 3](../../langgraph/docs/03-llm-structured.md)): `with_structured_output` in a node returns a validated object, which the node writes into the state.
+- **Flink Agents** ([lesson 3](../../flink-agents/docs/03-structured-output.md)): an `OutputSchema` on the chat request, or `await ctx.chat(...)` in an async action. On Ollama it cost two calls, and without a length limit ran ten times slower.
+
 ## Try it
 
 - Enforce the "two or three" rule with `Field(min_length=2, max_length=3)` on `reasons` and watch
