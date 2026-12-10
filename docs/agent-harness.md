@@ -86,6 +86,7 @@ chapter looks at each in turn:
 | **Query** | the user's request that starts the run. |
 | **Tool** | a function the harness runs on the model's behalf. |
 | **Tool schema** | a tool's name, description and parameters as JSON: all the model knows about a tool. |
+| **MCP** | the Model Context Protocol: the standard way for an agent to list and call tools served by another process or service. |
 | **Step** (iteration) | one call to the model, and what the harness does with the reply. |
 | **Thought** (reasoning) | text the model writes before acting, to work out what to do. No code reads it. |
 | **Action** (tool call) | a reply that asks the harness to run a tool, with arguments. |
@@ -129,6 +130,47 @@ What follows from that:
 - **Tools cost tokens on every step.** The model keeps nothing between steps, so the schemas are
   sent each time. Here, the first request is 91 tokens without the two schemas and 268 with
   them. Twenty tools with long descriptions can cost more than the conversation.
+
+## Tools from somewhere else: MCP
+
+The tools here are functions in the harness's own process. Most real tools live elsewhere: a
+ticket system, a database, a cloud API, a colleague's service. The **Model Context Protocol**
+(MCP) is the standard way to connect them. Anthropic published it in November 2024; since December
+2025 it is a project of the Linux Foundation's
+[Agentic AI Foundation](https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation),
+and the three frameworks in this book all support it, as do the managed agent platforms.
+
+An **MCP server** offers tools (and, optionally, prompts and readable resources) over JSON-RPC, on
+a local process's standard input and output or over HTTP. The harness is the **MCP client**, and
+the two messages it needs map exactly onto the two halves of registering a tool:
+
+- **`tools/list`** returns, for each tool, a name, a description and an `inputSchema`: the same
+  three things as the schema above. The harness sends them to the model like its own tools.
+- **`tools/call`** with a name and arguments runs the tool on the server and returns its result,
+  which the harness appends as the observation.
+
+```json
+{"jsonrpc": "2.0", "id": 7, "method": "tools/call",
+ "params": {"name": "error_rate", "arguments": {"service": "checkout"}}}
+
+{"jsonrpc": "2.0", "id": 7,
+ "result": {"content": [{"type": "text", "text": "12.0% of requests failing in the last 15 minutes"}]}}
+```
+
+So the loop doesn't change: the name → function table becomes "name → send `tools/call` to this
+server". What changes is who wrote the tool, and that has consequences:
+
+- **The descriptions are prompts written by someone else.** A server's tool descriptions go into
+  the model's context like your instructions do. A malicious or careless server can steer the model
+  through them.
+- **The results are untrusted input**, as any tool result is (see below), and they come from a
+  system you don't control.
+- **The server acts with its own permissions.** Connecting one gives the model whatever the server
+  can do. Connect only servers you trust, and give them the narrowest credentials that work.
+
+MCP connects an agent to *tools*. Connecting an agent to another *agent* is a separate protocol,
+covered with the multi-agent patterns ([several agents](multi-agent.md)). How the frameworks use
+MCP, and how to share tools between agents, is in [sharing tools](production/07-shared-tools.md).
 
 ## Talking to the model: the API
 
