@@ -7,6 +7,11 @@ give.
 
 **Back to:** [Running agents in production](../production-concerns.md)
 
+**Where this fits:** this page is about stream agents, evaluated live. The method itself (a
+dataset, error analysis, criteria, an LLM judge checked against people) is in
+[Evaluating agents](../evaluation/02-error-analysis.md), and the eval tool in
+[PydanticAI lesson 16](../../pydantic-ai/docs/16-evals.md).
+
 ---
 
 ## Tests and evals are different things

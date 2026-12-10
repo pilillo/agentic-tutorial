@@ -10,6 +10,11 @@ The code is [PydanticAI lesson 18](../../pydantic-ai/lessons/l18_traces.py), on 
 assistant of [lesson 17](../../pydantic-ai/docs/17-oncall.md). The ideas carry over to the other
 frameworks, as the section at the end shows.
 
+**Where this fits:** this chapter records single runs in full, to evaluate them.
+[Observability and cost](../production/05-observability-and-cost.md) is about watching a running
+system, and [Flink Agents lesson 12](../../flink-agents/docs/12-observability.md) about the metrics and
+trace log of a stream agent.
+
 ## What to capture
 
 For each run:

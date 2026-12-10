@@ -9,6 +9,11 @@ order: 12
 **Goal:** see what each run did, after the fact.
 **File:** [`l12_observability.py`](../python/src/flink_lessons/l12_observability.py)
 
+**Where this fits:** this lesson is the Flink Agents side: its action metrics and trace log.
+[Observability and cost](../../docs/production/05-observability-and-cost.md) covers what to watch in
+a running pipeline, and [Observing an agent](../../docs/evaluation/01-observability.md) records a
+PydanticAI run as an OpenTelemetry trace.
+
 ## The idea
 
 - **Metrics.** `ctx.action_metric_group` (per action) and `ctx.agent_metric_group` (per agent)

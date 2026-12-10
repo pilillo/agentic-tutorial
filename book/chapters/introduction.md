@@ -18,9 +18,9 @@ sample: rerun a lesson and the model's text changes, and sometimes its decisions
 
 ## How the book is organized
 
-- **Part I, How agents work** builds an agent loop from scratch without a framework, then looks
-  at the patterns and architectures agents are deployed in. The rest of the book refers back to
-  it.
+- **Part I, How agents work** builds an agent loop from scratch without a framework, adds
+  approval, a sandbox and several agents to it, then looks at where agents sit in a system and
+  where their state lives. The rest of the book refers back to it.
 - **Part II, Getting started** sets up the three projects and runs a first agent in a few
   minutes.
 - **Parts III to V** cover the frameworks one at a time: PydanticAI around a bookshop
@@ -30,8 +30,10 @@ sample: rerun a lesson and the model's text changes, and sometimes its decisions
   pipeline: Flink Agents triages a log stream, LangGraph handles the incidents it opens, and
   PydanticAI answers questions about them.
 - **Part VII, Running agents in production** covers what no framework solves for you: replay,
-  untrusted input, failures, time, cost, evals and shared tools.
-- **Part VIII, Evaluating agents** traces an agent's runs and measures it: a dataset, error
+  untrusted input, failures, time, observability and cost, evaluating stream agents live, shared
+  tools and sandboxes.
+- **Part VIII, Evaluating agents** is the evaluation method, offline: it traces an agent's runs
+  and measures it: a dataset, error
   analysis, a failure taxonomy, PASS/FAIL criteria, an LLM judge checked against human labels,
   and pass rates. It ends with related work on evaluation tools and research.
 - **The appendices** have the PydanticAI cheat sheet and the full source of every lesson.

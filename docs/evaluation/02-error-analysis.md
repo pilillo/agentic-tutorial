@@ -13,6 +13,11 @@ by reading what it actually did:
 7. **Pass rates:** per criterion, overall, and for cases that pass everything.
 8. **Change:** fix the agent where the taxonomy points, and measure again.
 
+**Where this fits:** this is the method, offline, on a service agent.
+[PydanticAI lesson 16](../../pydantic-ai/docs/16-evals.md) introduces the eval library it uses, and
+[Evaluating agents nobody talks to](../production/06-evals.md) adapts the evaluation to stream agents,
+evaluated live.
+
 The code is [PydanticAI lesson 19](../../pydantic-ai/lessons/l19_error_analysis.py). It uses the
 traces of [the previous chapter](01-observability.md), and the on-call assistant of
 [lesson 17](../../pydantic-ai/docs/17-oncall.md): `qwen3:1.7b` answers, and `qwen3:8b` judges.

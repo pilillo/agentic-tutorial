@@ -10,6 +10,12 @@ order: 16
 and spot regressions.
 **File:** [`lessons/l16_evals.py`](../lessons/l16_evals.py)
 
+**Where this fits:** evals appear three times in this series. This lesson is the tool: scoring a
+dataset with `pydantic_evals`. [Evaluating agents](../../docs/evaluation/02-error-analysis.md) is the
+method: where the criteria come from, and how to trust an LLM judge.
+[Evaluating agents nobody talks to](../../docs/production/06-evals.md) is the stream side: agents
+evaluated live, with no user to complain.
+
 ## The idea
 
 The earlier lessons showed the same model giving different answers to the same input. One

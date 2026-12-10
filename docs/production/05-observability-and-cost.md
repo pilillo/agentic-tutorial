@@ -6,6 +6,12 @@ pipeline is healthy, whether the agent behaves, and what it costs.
 
 **Back to:** [Running agents in production](../production-concerns.md)
 
+**Where this fits:** this page is about watching a running system: the pipeline's health, the
+agent's behaviour and its cost, for both kinds of agent.
+[Observing an agent](../evaluation/01-observability.md) records single runs in full, as the input to
+an evaluation, and [Flink Agents lesson 12](../../flink-agents/docs/12-observability.md) shows the
+metrics and trace log Flink Agents provides.
+
 ---
 
 ## Three layers to watch
