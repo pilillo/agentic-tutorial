@@ -5,6 +5,7 @@ End to end: run a lesson's job on the MiniCluster with the scripted model; secon
 """
 
 import os
+import urllib.request
 
 import pytest
 from flink_agents.api.chat_message import ChatMessage
@@ -12,7 +13,8 @@ from flink_agents.api.chat_result import ChatResult, TokenUsage
 from flink_agents.api.events.chat_event import ChatRequestEvent, ChatResponseEvent
 from flink_agents.api.events.event import Event, InputEvent
 
-from flink_lessons import l01_workflow_agent, l02_chat_models_and_prompts, l06_events_and_branching, l07_memory, l09_durable_execution
+from flink_lessons import l01_workflow_agent, l02_chat_models_and_prompts, l06_events_and_branching, l07_memory, l07b_long_term_memory, l09_durable_execution
+from flink_agents.api.memory.long_term_memory import MemorySetItem
 from flink_lessons.common import records
 from test_actions import FakeContext, FakeMemory  # tests/ is on sys.path under pytest
 
@@ -67,6 +69,64 @@ def test_l07_short_term_memory_counts_per_key() -> None:
         l07_memory.MemoryAgent.remember(InputEvent(input=record("r3")), ctx)
     assert [o["runs_for_key"] for o in ctx.outputs()] == [1, 2]
     assert not any(o["sensory_before"] for o in ctx.outputs())
+
+
+class FakeMemorySet:
+    """One job's memory for one key and set: what Mem0 would hold, without the model."""
+
+    def __init__(self) -> None:
+        self.items: dict[str, str] = {}
+
+    def add(self, text):
+        self.items[f"m{len(self.items)}"] = text
+        return [f"m{len(self.items) - 1}"]
+
+    def get(self, ids=None, limit=100):
+        return [MemorySetItem(memory_set_name="facts", id=i, value=v) for i, v in self.items.items() if ids is None or i in ids]
+
+    def search(self, query, limit):
+        return self.get()[:limit]
+
+
+class FakeLongTermMemory:
+    job_id = "job-1"
+
+    def __init__(self) -> None:
+        self.sets: dict[str, FakeMemorySet] = {}
+
+    def get_memory_set(self, name):
+        return self.sets.setdefault(name, FakeMemorySet())
+
+
+def test_l07b_adds_then_finds_in_the_keys_memory_set() -> None:
+    ctx = Context()
+    ctx.long_term_memory = FakeLongTermMemory()
+    for step in l07b_long_term_memory.JOBS[0][2][:2]:  # add, then search, both for "orders"
+        l07b_long_term_memory.LongTermMemoryAgent.remember(InputEvent(input=step), ctx)
+    fact = l07b_long_term_memory.FACT
+    assert [(o["op"], o["found"], o["job"]) for o in ctx.outputs()] == [("add", [fact], "job-1"), ("search", [fact], "job-1")]
+
+
+def ollama_has(model: str) -> bool:
+    try:
+        with urllib.request.urlopen("http://localhost:11434/api/tags", timeout=2) as response:
+            return model in response.read().decode()
+    except OSError:
+        return False
+
+
+@pytest.mark.skipif(not os.getenv("JAVA_HOME"), reason="needs a JDK (JAVA_HOME) to start the MiniCluster")
+@pytest.mark.skipif(not ollama_has("nomic-embed-text"), reason="needs Ollama with qwen3:1.7b and nomic-embed-text")
+def test_l07b_long_term_memory_is_per_key_and_per_job(monkeypatch, tmp_path) -> None:
+    """Real Mem0 on the MiniCluster. Asserts only what doesn't depend on the model's text."""
+    from flink_lessons.common import run
+
+    monkeypatch.setattr(l07b_long_term_memory, "CHROMA_DIR", str(tmp_path / "chroma"))
+    agent = l07b_long_term_memory.LongTermMemoryAgent
+    first = {o["id"]: o for o in run(agent(), l07b_long_term_memory.JOBS[0][2][:3], key="key", setup=l07b_long_term_memory.configure())}
+    second = run(agent(), l07b_long_term_memory.JOBS[1][2], key="key", setup=l07b_long_term_memory.configure())
+    assert first["a3"]["found"] == []  # payments-api doesn't see what orders stored
+    assert second[0]["found"] == [] and second[0]["job"] != first["a1"]["job"]  # a new job id: a new memory
 
 
 def test_l09_side_effect_goes_through_durable_execute(monkeypatch, tmp_path) -> None:

@@ -99,7 +99,8 @@ poisoning: users planting "facts".
 - **PydanticAI** ([lesson 14](../../pydantic-ai/docs/14-long-term-memory.md)): no store;
   you bring a database and inject memories through dynamic instructions.
 - **Flink Agents** ([lesson 7](../../flink-agents/docs/07-memory.md)): `short_term_memory`
-  is per key (here: per service) and checkpointed with the job. Cross-key long-term memory
-  goes through a vector store ([lesson 8](../../flink-agents/docs/08-retrieval.md)).
+  is per key (here: per service) and checkpointed with the job. Its long-term memory (Mem0) is
+  per job and key too, so it is no Store: knowledge shared across keys goes through a vector
+  store read by retrieval ([lesson 8](../../flink-agents/docs/08-retrieval.md)).
 
 **Next:** [Lesson 11: Fan-out](11-fan-out.md)

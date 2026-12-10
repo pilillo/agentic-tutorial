@@ -5,8 +5,8 @@
 - `ctx.short_term_memory`: Flink keyed state. Every run of the same key (here: the same
   service) sees what earlier runs wrote, and it is checkpointed with the job. Values must be
   plain types: str, int, float, bool, None, and lists/dicts of them.
-- `ctx.long_term_memory`: a Mem0-style store across keys (not used here; lesson 8 shows
-  retrieval with a vector store).
+- `ctx.long_term_memory`: Mem0 writing to an external vector store, per job, key and memory
+  set (lesson 7b, l07b_long_term_memory.py).
 
 Short-term state can expire: `config.configure()` (used by the log-triage apps) sets a TTL.
 

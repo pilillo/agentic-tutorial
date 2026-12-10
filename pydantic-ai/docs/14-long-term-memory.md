@@ -125,7 +125,7 @@ the memory. Recommendations from a real catalogue need retrieval or tools.
 ## In the other frameworks
 
 - **LangGraph** ([lesson 10](../../langgraph/docs/10-long-term-memory.md)): the Store, shared across threads. It helped a diagnosis, and taught the model a false fact.
-- **Flink Agents** ([lesson 7](../../flink-agents/docs/07-memory.md)): `ctx.long_term_memory` spans keys: a Mem0-style store with a vector index, next to short-term memory in keyed state.
+- **Flink Agents** ([lesson 7](../../flink-agents/docs/07-memory.md)): `ctx.long_term_memory` is Mem0 writing to an external vector store, per job, key and memory set, with a model call per write; it doesn't span keys. Knowledge shared across keys is a vector store read through retrieval ([lesson 8](../../flink-agents/docs/08-retrieval.md)).
 
 ## Try it
 

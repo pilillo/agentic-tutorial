@@ -88,8 +88,11 @@ Retrieval put the right runbook first for every line, and the model cited it eac
   A similarity threshold, or a check that the runbook names the symptom, would catch it.
 - **Second-ranked documents leak in.** r1's advice mentions "a background refresh", from the
   auth runbook ranked second. Retrieve fewer, or label each document clearly in the prompt.
-- **Long-term memory is the same machinery.** `ctx.long_term_memory` (Mem0) uses a vector
-  store too, and has the same risks as LangGraph's Store ([its lesson 10](../../langgraph/docs/10-long-term-memory.md)).
+- **Long-term memory uses the same machinery, with a different scope.** `ctx.long_term_memory`
+  (Mem0) writes to a vector store too, but only per job and key ([lesson 7](07-memory.md#long-term-memory)):
+  knowledge every key should see belongs in a store like this lesson's. Both share the risks of
+  LangGraph's Store ([its lesson 10](../../langgraph/docs/10-long-term-memory.md)): what gets
+  written is what later runs believe.
 
 ## In the other frameworks
 

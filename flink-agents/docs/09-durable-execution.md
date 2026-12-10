@@ -18,6 +18,14 @@ stored result **without calling func**. A `reconciler` handles the remaining cas
 started but its result was never stored. It asks the target system what happened (the log-triage
 app's `incident_reconciler`).
 
+**Kafka or Fluss.** Both are backends of the same store, chosen with `actionStateStoreBackend`.
+[Apache Fluss](https://fluss.apache.org/) is streaming table storage built for Flink; as the
+action state store it keeps the recorded results in a table (`flussActionStateDatabase`,
+`flussActionStateTable`, `flussActionStateTableBuckets` in `flink_agents/api/core_options.py`)
+instead of a topic. Same role, same guarantee, including the limit below: it only helps after a
+completed checkpoint. It is not memory: the agent never reads it. This lesson runs Kafka; Fluss
+wasn't run here.
+
 The lesson crashes the job once, on purpose, right after the ticket for r3 is opened, then lets
 Flink restart it. It runs twice: without a store, and with Kafka.
 

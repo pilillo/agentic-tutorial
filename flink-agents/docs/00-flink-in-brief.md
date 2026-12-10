@@ -76,7 +76,7 @@ Everything inside the cluster box is checkpointed with the job. Everything outsi
 separate system with its own durability, and a rollback of the job doesn't undo what was written
 there. Checkpoint storage is where the snapshots go; the action state store records completed
 model and tool calls ([lesson 9](09-durable-execution.md)); Mem0's vector store holds long-term
-memory ([lesson 7](07-memory.md)).
+memory ([lesson 7](07-memory.md), which also tabulates [where each kind of state lives](07-memory.md#where-each-kind-of-state-lives)).
 
 ## Keys: why runs for one key never overlap
 

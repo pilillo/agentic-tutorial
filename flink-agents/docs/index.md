@@ -38,7 +38,7 @@ TaskManagers, keys, checkpoints and savepoints that the lessons rely on.
 
 **State and the outside world**
 
-7. [Memory](07-memory.md): sensory, short-term (keyed state), long-term
+7. [Memory](07-memory.md): sensory, short-term (keyed state), long-term (Mem0, per job and key), and where each lives
 8. [Retrieval](08-retrieval.md): embeddings, Chroma, the built-in retrieval action
 9. [Durable execution](09-durable-execution.md): crash after a side effect, replay, Kafka action store
 10. [The agent inside a Flink job](10-datastream-and-windows.md): filter before, aggregate after, windows

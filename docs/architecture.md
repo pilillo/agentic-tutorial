@@ -126,6 +126,16 @@ recovers. A tool that sends an email or opens a ticket must still be idempotent.
 as a deduplication key, exactly as in the
 [worker pattern](deployment-patterns.md#the-decoupled-worker-pattern).
 
+**Fluss is a backend for the action state store, not memory.** [Apache Fluss](https://fluss.apache.org/)
+is streaming table storage built for Flink. Set as the action state store
+(`actionStateStoreBackend: fluss`), it keeps the recorded results of `durable_execute` calls in
+a Fluss table (`flussActionStateDatabase`, `flussActionStateTable`, with
+`flussActionStateTableBuckets` buckets) instead of a Kafka topic. Same role, same guarantee: it
+only helps when the job resumes from a completed checkpoint. The agent never reads it as memory.
+This book ran the Kafka backend ([lesson 9](../flink-agents/docs/09-durable-execution.md)); Fluss
+wasn't run here. [Lesson 7](../flink-agents/docs/07-memory.md#where-each-kind-of-state-lives) lists
+where each kind of state lives, and whether a checkpoint covers it.
+
 ---
 
 ## 3. Four ways frameworks handle state
@@ -152,7 +162,7 @@ Two things to notice:
 |---|---|---|---|
 | Within one run | the run's messages | graph state of the run | sensory memory |
 | Across runs, same conversation or key | `message_history` you store and reload | thread checkpoints (`thread_id`) | short-term memory: keyed state, with TTL |
-| Across conversations, long-term facts | your own store ([lesson 14](../pydantic-ai/docs/14-long-term-memory.md)) | the `Store` interface | long-term memory backed by Mem0 (since 0.3) |
+| Across conversations, long-term facts | your own store ([lesson 14](../pydantic-ai/docs/14-long-term-memory.md)) | the `Store` interface | long-term memory: Mem0 writing to an external vector store, per job, key and memory set, one model call per write ([lesson 7](../flink-agents/docs/07-memory.md#long-term-memory)) |
 
 ---
 
