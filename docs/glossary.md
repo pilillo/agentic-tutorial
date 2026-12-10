@@ -34,14 +34,18 @@ the words the three frameworks use differently, or that mean something specific 
 | **Guardrail** | a check before or after the model, in code, that it can't talk its way around |
 | **Handoff** | passing a task from one agent to another, which takes over |
 | **Idempotency key** | an identifier that makes an action safe to repeat: the second attempt with the same key does nothing |
+| **JobManager** (Flink) | the process that coordinates a job: schedules its subtasks, triggers checkpoints, restarts after failures |
+| **Key group** (Flink) | a bucket of keys (by hash); state is stored, restored and moved between subtasks by key group |
 | **LLM judge** | a model that grades another model's answers against criteria; trusted only after it agrees with people on labelled cases |
 | **MCP** | Model Context Protocol: tools (and prompts) served to any agent over a standard protocol |
 | **Node** (LangGraph) | a function in a graph, which reads the state and returns an update |
 | **Reducer** (LangGraph) | the rule that combines two updates to one state key, such as appending to a list |
 | **Resource** (Flink Agents) | a named model connection, prompt, tool or store that actions use by name |
-| **Savepoint** (Flink) | a checkpoint taken on purpose, to upgrade, rescale or move a job |
+| **Savepoint** (Flink) | a checkpoint taken on purpose, in a portable format, to upgrade, rescale or move a job |
 | **Store** (LangGraph) | memory shared across threads, searched by namespace and key |
 | **Structured output** | an answer in a schema the harness validates; a failed validation goes back to the model |
+| **Task slot** (Flink) | a share of a TaskManager that runs one parallel slice of a job |
+| **TaskManager** (Flink) | a worker process that runs a job's subtasks in its task slots, with their keyed state |
 | **Trace** | the record of one run: every model call, tool call, retry and their cost |
 | **Watermark** (Flink) | the stream's notion of how far event time has progressed, which closes windows |
 | **Window** (Flink) | a group of events by time or count, processed together |

@@ -53,6 +53,7 @@ langgraph/docs/15-incident-response.md
 
 # Flink Agents
 flink-agents/docs/index.md
+flink-agents/docs/00-flink-in-brief.md
 flink-agents/docs/01-workflow-agent.md
 flink-agents/docs/02-chat-models-and-prompts.md
 flink-agents/docs/03-structured-output.md

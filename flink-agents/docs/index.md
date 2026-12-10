@@ -22,6 +22,9 @@ uv run python -m flink_lessons.l01_workflow_agent      # every lesson: python -m
 uv run pytest -q                                       # includes two end-to-end jobs (needs JAVA_HOME)
 ```
 
+New to Flink? [How Flink runs a job](00-flink-in-brief.md) explains the JobManager,
+TaskManagers, keys, checkpoints and savepoints that the lessons rely on.
+
 ## The lessons
 
 **The agent**
