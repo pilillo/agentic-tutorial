@@ -51,7 +51,7 @@ telling them apart.
   The lessons' code is in the repository; the chapters quote the parts they discuss, and tests
   keep those quotes identical to the files.
 
-To get started quickly, read the harness chapter, then Part II, then the first five lessons of
+To get started quickly, read the harness chapter and "Do you need an agent?", then Part II, then the first five lessons of
 whichever framework fits your problem. Part VI helps you decide which one that is.
 
 ## Running the code
