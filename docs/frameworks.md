@@ -94,13 +94,16 @@ repeated on a large hosted one. Read the findings in two groups:
 
 ## Other frameworks
 
-Not implemented here; a short orientation, from each project's documentation in December 2026.
+A short orientation, from each project's documentation in December 2026. The book's tracks don't
+use these, but three of them, the clouds' own SDKs (Strands Agents, Google ADK and Microsoft Agent
+Framework), are shown in code in [Writing agents with the clouds' own SDKs](cloud-sdks.md).
 
 | Framework | What it is | Closest to | Durable state |
 |---|---|---|---|
 | [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/) | agents with handoffs, guardrails, sessions and tracing; sandboxed execution added in April 2026 | PydanticAI | sessions keep conversation history; long-running durability through the [Temporal integration](https://docs.temporal.io/develop/python/integrations/openai-agents-sdk) (GA March 2026) |
 | [CrewAI](https://docs.crewai.com/en/guides/flows/mastering-flow-state) | role-based "crews" of agents, orchestrated by event-driven Flows | LangGraph (Flows) | `@persist` saves Flow state after each method; resume or fork from a saved state |
 | [Microsoft Agent Framework](https://learn.microsoft.com/agent-framework/overview/agent-framework-overview) | successor to AutoGen and Semantic Kernel (Python, .NET): agents plus graph-based workflows | LangGraph | workflow [checkpoints](https://learn.microsoft.com/en-us/agent-framework/tutorials/workflows/checkpointing-and-resuming); pause for human approval and resume |
+| [Strands Agents](https://strandsagents.com/) | AWS's SDK: a model-driven loop with tools, agents as tools, `Swarm` and `Graph` teams, and hooks; deployed to AgentCore Runtime | PydanticAI | session managers (files, S3, AgentCore Memory); a Runtime session lasts 8 hours at most |
 | [Google ADK](https://adk.dev/agents/custom-agents/) | agents with sub-agents and workflow agents (`SequentialAgent`, `ParallelAgent`, `LoopAgent`) sharing session state | between PydanticAI and LangGraph | session state through a session service |
 | [LlamaIndex Workflows](https://developers.llamaindex.ai/python/workflows/durable_workflows/) | event-driven steps: each step takes an event and returns the next | Flink Agents' event model, in one process | ephemeral by default; checkpoints you take, or a runtime plugin |
 | [Temporal](https://docs.temporal.io/develop/python/integrations/openai-agents-sdk) (and DBOS, Restate) | durable-execution engines, not agent frameworks: workflows replay, activities run once | what PydanticAI's `durable_exec` plugs into | the engine's event history; crash recovery is automatic |

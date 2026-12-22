@@ -68,7 +68,7 @@ on any machine. The intermediate LaTeX is kept in `book/build/agentic-tutorial.t
 ## Practice questions
 
 [`trainer/`](trainer/) ([try it](https://pilillo.github.io/agentic-tutorial/trainer/)) is a one-page study tool for the book, in the style of a certification
-trainer: 252 multiple-choice questions over 16 topics, in ten-question sprints with an
+trainer: 257 multiple-choice questions over 16 topics, in ten-question sprints with an
 explanation that links to the section that teaches each answer, spaced repetition for misses, a
 60-question timed mock exam scored per topic, and a cheat sheet per topic that lists its
 chapters. Open [`trainer/index.html`](trainer/index.html) in a browser; nothing to install.

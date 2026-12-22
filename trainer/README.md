@@ -26,7 +26,7 @@ step to use it and no server.
 
 ## The questions
 
-252 questions across 16 topics, in the book's order: the agent loop, context, whether you need an
+257 questions across 16 topics, in the book's order: the agent loop, context, whether you need an
 agent, tools and approval, multi-agent patterns, deployment patterns, stateless and stateful
 agents, PydanticAI, LangGraph, Flink Agents, memory and retrieval, untrusted input, change and
 replay, failures/time/cost, evaluation, and the framework and platform landscape.
