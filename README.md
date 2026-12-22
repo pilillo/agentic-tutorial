@@ -119,7 +119,7 @@ foundations/     harness.py: an agent loop without a framework (standard library
                  multi_agent.py: agent as a tool, handoff, parallel, evaluator-optimizer, plan then execute
 docs/            agent-harness.md, agent-context.md, agent-or-not.md, agent-control.md, multi-agent.md, deployment-patterns.md,
                  getting-started.md,
-                 frameworks.md, managed-platforms.md, architecture.md, glossary.md,
+                 frameworks.md, managed-platforms.md, cloud-sdks.md, architecture.md, glossary.md,
                  pipeline.md, production-concerns.md,
                  production/ (8 pages), evaluation/ (observability, error analysis, related work)
 book/            build.sh, contents.txt, chapters/: the docs as one PDF book

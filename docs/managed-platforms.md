@@ -4,7 +4,9 @@ The three frameworks in this book run where you run them: your process, your ser
 Flink cluster. The large cloud and data platforms also offer to run agents for you, and they have
 grown from "call a model" into full agent runtimes: sessions, memory, tool gateways, identity,
 sandboxes, tracing and evaluation. This chapter is an orientation to them, on the axes the rest of
-the book uses. It has no lessons and no code.
+the book uses. The next one, [Writing agents with the clouds' own SDKs](cloud-sdks.md), shows the
+code: one agent written and deployed with Strands on AWS, ADK on Google Cloud and Microsoft Agent
+Framework on Azure.
 
 **Checked in December 2026.** This is the fastest-moving part of the field: products are renamed,
 merged or retired every few months (during 2026 alone, Google renamed its agent products and
@@ -24,7 +26,8 @@ vendor's current documentation, which the sources below link to, not as a specif
 - **Observability** traces runs.
 - **Policy and Evaluations** were added in preview in December 2025.
 
-AWS's documentation names LangGraph, CrewAI and Strands Agents as supported frameworks.
+AWS's documentation names LangGraph, CrewAI and Strands Agents as supported frameworks;
+Strands is AWS's own SDK ([in code](cloud-sdks.md)).
 ([Runtime sessions](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-sessions.html),
 [release notes](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/release-notes.html),
 [FAQ](https://aws.amazon.com/bedrock/agentcore/faqs/).) The older **Bedrock Agents** service is
@@ -32,7 +35,7 @@ the configuration-based alternative: you describe the agent and its actions, and
 
 **Google: Vertex AI Agent Builder**, which Google's release notes now call the Agent Platform; its
 runtime, Vertex AI Agent Engine, is called Agent Runtime there. It deploys agents built with
-Google's open-source Agent Development Kit (ADK) and other frameworks, including LangGraph. Around
+Google's open-source Agent Development Kit (ADK, [in code](cloud-sdks.md)) and other frameworks, including LangGraph. Around
 the runtime are Sessions, Memory Bank (long-term memories generated from conversations) and Code
 Execution (a managed sandbox). Google's own documentation names memory poisoning as a risk of
 Memory Bank.
@@ -40,7 +43,7 @@ Memory Bank.
 [release notes](https://docs.cloud.google.com/agent-builder/release-notes),
 [Memory Bank](https://cloud.google.com/vertex-ai/generative-ai/docs/agent-engine/memory-bank/overview).)
 
-**Microsoft: Foundry Agent Service**, with **Microsoft Agent Framework** (1.0, the successor to
+**Microsoft: Foundry Agent Service**, with **Microsoft Agent Framework** ([in code](cloud-sdks.md); 1.0, the successor to
 Semantic Kernel and AutoGen):
 - **Prompt agents** are declarative: Microsoft runs the loop. They reached general availability in
   March 2026.

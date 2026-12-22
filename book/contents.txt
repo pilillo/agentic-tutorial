@@ -75,6 +75,7 @@ flink-agents/README.md
 book/chapters/part-comparing.md
 docs/frameworks.md
 docs/managed-platforms.md
+docs/cloud-sdks.md
 docs/pipeline.md
 
 # Running agents in production

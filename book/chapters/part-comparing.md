@@ -7,6 +7,9 @@ This part brings those notes together.
 - **Managed agent platforms** looks at the cloud and data platforms that run agents for you (AWS,
   Google, Microsoft, Databricks, and the model vendors): what they take off your plate, and what
   stays yours.
+- **Writing agents with the clouds' own SDKs** builds one agent three times, with Strands Agents
+  (AWS), Google's Agent Development Kit and Microsoft Agent Framework, concept by concept, and
+  deploys each to its cloud's runtime.
 - **The pipeline: three frameworks, three stages** joins the three into a single system, each where it fits
   best: Flink Agents triages a log stream, LangGraph handles the resulting incidents with human
   approval, and PydanticAI answers the on-call engineer's questions. It ends with the output of
